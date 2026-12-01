@@ -1,68 +1,69 @@
 {% extends "parc/base.html" %}
 {% load parc_extras %}
-{% block titre %}Tableau de bord{% endblock %}
+{% block titre %}Accueil{% endblock %}
 {% block contenu %}
 <div class="entete-page">
-  <div><h1>Tableau de bord</h1><div class="sous-titre">Situation du parc aujourd'hui</div></div>
+  <div><div class="surtitre">{% now "l j F Y" %}</div><h1>Bonjour {{ prenom }}</h1></div>
   <div class="actions">
-    {% if perms.parc.add_location %}<a href="{% url 'location_creer' %}" class="btn btn-primaire">+ Nouvelle location</a>{% endif %}
-    {% if perms.parc.add_intervention %}<a href="{% url 'intervention_creer' %}" class="btn">+ Intervention</a>
+    {% if perms.parc.add_location %}<a href="{% url 'location_creer' %}" class="btn btn-primaire"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>Nouvelle location</a>{% endif %}
+    {% if perms.parc.add_intervention %}<a href="{% url 'intervention_creer' %}" class="btn">Intervention</a>
     <a href="{% url 'intervention_creer' %}?type=panne" class="btn btn-danger">Signaler une panne</a>{% endif %}
   </div>
 </div>
 
-<div class="carte" style="margin-bottom:1rem">
-  <div class="entete-carte"><h2>Parc : {{ total_engins }} engin{{ total_engins|pluralize }}</h2><span class="doux">Taux d'occupation actuel : <strong>{{ taux_occupation|pourcent }}</strong></span></div>
-  <div class="statuts">
-    {% for code, libelle, n in compteurs %}
-    <a href="{% url 'engin_liste' %}?statut={{ code }}"><span class="point point-{{ code }}"></span>{{ libelle }} <b>{{ n }}</b></a>
-    {% endfor %}
-  </div>
+<div class="kpis">
+  <div class="kpi jaune"><div class="libelle">Occupation du parc</div><div class="valeur">{{ taux_occupation|pourcent }}</div><div class="detail">{{ locations_en_cours }} en location sur {{ total_engins }} engins</div></div>
+  <div class="kpi {% if en_retard %}alerte{% else %}ok{% endif %}"><div class="libelle">Retours en retard</div><div class="valeur">{{ en_retard|length }}</div><div class="detail">{{ fin_proche|length }} retour{{ fin_proche|length|pluralize }} sous 7 jours · {{ departs|length }} départ{{ departs|length|pluralize }}</div></div>
+  <div class="kpi {% if nb_plans_retard %}alerte{% elif nb_plans_bientot %}attention{% else %}ok{% endif %}"><div class="libelle">Entretiens en retard</div><div class="valeur">{{ nb_plans_retard }}</div><div class="detail">{{ nb_plans_bientot }} à prévoir prochainement</div></div>
+  <div class="kpi"><div class="libelle">CA location · {{ mois|date:"F" }}</div><div class="valeur" title="{{ ca_mois|fcfa }}">{{ ca_mois|fcfa_court }}</div><div class="detail">HT, au prorata des jours loués</div></div>
+  <div class="kpi"><div class="libelle">Coûts · {{ mois|date:"F" }}</div><div class="valeur">{{ couts_mois|add:carburant_mois|fcfa_court }}</div><div class="detail">Entretien {{ couts_mois|fcfa_court }} · carburant {{ carburant_mois|fcfa_court }}</div></div>
+  <div class="kpi {% if impayes %}attention{% endif %}"><div class="libelle">Reste à encaisser</div><div class="valeur" title="{{ impayes|fcfa }}">{{ impayes|fcfa_court }}</div><div class="detail"><a href="{% url 'location_liste' %}?impayes=1">Voir les locations</a></div></div>
 </div>
 
-<div class="kpis">
-  <div class="kpi"><div class="libelle">Locations en cours</div><div class="valeur">{{ locations_en_cours }}</div><div class="detail">{{ departs|length }} départ{{ departs|length|pluralize }} prévu{{ departs|length|pluralize }} sous 7 jours</div></div>
-  <div class="kpi {% if en_retard %}alerte{% else %}ok{% endif %}"><div class="libelle">Retours en retard</div><div class="valeur">{{ en_retard|length }}</div><div class="detail">{{ fin_proche|length }} fin{{ fin_proche|length|pluralize }} sous 7 jours</div></div>
-  <div class="kpi {% if nb_plans_retard %}alerte{% elif nb_plans_bientot %}attention{% else %}ok{% endif %}"><div class="libelle">Entretiens en retard</div><div class="valeur">{{ nb_plans_retard }}</div><div class="detail">{{ nb_plans_bientot }} à prévoir prochainement</div></div>
-  <div class="kpi"><div class="libelle">CA location {{ mois|date:"F" }} (HT)</div><div class="valeur" title="{{ ca_mois|fcfa }}">{{ ca_mois|fcfa_court }}</div><div class="detail">au prorata des jours loués</div></div>
-  <div class="kpi"><div class="libelle">Coûts {{ mois|date:"F" }}</div><div class="valeur">{{ couts_mois|add:carburant_mois|fcfa_court }}</div><div class="detail">Entretien {{ couts_mois|fcfa }} · Carburant {{ carburant_mois|fcfa }}</div></div>
-  <div class="kpi {% if impayes %}attention{% endif %}"><div class="libelle">Reste à encaisser</div><div class="valeur" title="{{ impayes|fcfa }}">{{ impayes|fcfa_court }}</div><div class="detail"><a href="{% url 'location_liste' %}?impayes=1">Voir les locations</a></div></div>
+<div class="carte" style="margin-bottom:1.2rem">
+  <div class="entete-carte">
+    <h2>Parc en direct</h2>
+    <div class="statuts" data-filtres>
+      <button type="button" class="filtre-statut actif" data-filtre="">Tous <b>{{ total_engins }}</b></button>
+      {% for code, libelle, nb in compteurs %}{% if code != 'hors_service' %}<button type="button" class="filtre-statut" data-filtre="{{ code }}"><span class="point point-{{ code }}"></span>{{ libelle }} <b>{{ nb }}</b></button>{% endif %}{% endfor %}
+    </div>
+  </div>
+  <div class="flotte" data-flotte>
+    {% for e in flotte %}{% include "parc/_tuile_engin.html" %}{% empty %}<p class="doux">Aucun engin. {% if perms.parc.add_engin %}<a href="{% url 'engin_creer' %}">Ajouter le premier engin</a>{% endif %}</p>{% endfor %}
+  </div>
 </div>
 
 <div class="grille g2">
   <div class="carte">
-    <div class="entete-carte"><h2>Entretiens à faire</h2><a href="{% url 'echeancier' %}" class="petit">Tout l'échéancier →</a></div>
+    <div class="entete-carte"><h2>Entretiens à faire</h2><a href="{% url 'echeancier' %}" class="petit">Échéancier →</a></div>
     <div class="tableau-conteneur"><table class="tableau">
       <thead><tr><th>Engin</th><th>Opération</th><th>Échéance</th><th></th></tr></thead>
       <tbody>
       {% for p in plans_alerte %}
         <tr>
-          <td class="nowrap"><a href="{{ p.engin.get_absolute_url }}">{{ p.engin.code }}</a></td>
+          <td class="nowrap"><a class="code" href="{{ p.engin.get_absolute_url }}?onglet=entretien">{{ p.engin.code }}</a></td>
           <td>{{ p.libelle }}</td>
-          <td class="nowrap">{% badge p.etat_calcule p.etat_libelle %}
-            {% if p.heures_restantes is not None %}<div class="petit doux">{% if p.heures_restantes <= 0 %}dépassé de {{ p.heures_restantes|stringformat:"s"|cut:"-"|heures }}{% else %}dans {{ p.heures_restantes|heures }}{% endif %}</div>{% endif %}
-            {% if p.jours_restants is not None %}<div class="petit doux">{% if p.jours_restants < 0 %}depuis {{ p.jours_restants|stringformat:"d"|cut:"-" }} j{% else %}dans {{ p.jours_restants }} j{% endif %}</div>{% endif %}
-          </td>
+          <td class="nowrap">{% include "parc/_echeance.html" %}</td>
           <td>{% if perms.parc.add_intervention %}<a class="btn btn-petit" href="{% url 'intervention_creer' %}?plan={{ p.pk }}">Planifier</a>{% endif %}</td>
         </tr>
-      {% empty %}<tr><td colspan="4" class="vide">Aucun entretien à prévoir. 👍</td></tr>{% endfor %}
+      {% empty %}<tr><td colspan="4" class="vide">Aucun entretien à prévoir.</td></tr>{% endfor %}
       </tbody>
     </table></div>
   </div>
 
   <div class="carte">
-    <div class="entete-carte"><h2>Locations à surveiller</h2><a href="{% url 'location_liste' %}?statut=actives" class="petit">Toutes les locations →</a></div>
+    <div class="entete-carte"><h2>Locations à surveiller</h2><a href="{% url 'location_liste' %}?statut=actives" class="petit">Toutes →</a></div>
     <div class="tableau-conteneur"><table class="tableau">
       <thead><tr><th>Location</th><th>Engin</th><th>Client</th><th>Date</th></tr></thead>
       <tbody>
       {% for l in en_retard %}
-        <tr class="ligne-retard"><td class="nowrap"><a href="{{ l.get_absolute_url }}">{{ l.numero }}</a></td><td class="nowrap">{{ l.engin.code }}</td><td>{{ l.client }}</td><td>{% badge "retard" "Retour en retard" %}<div class="petit doux">prévu le {{ l.date_fin_prevue|date:"d/m/Y" }}</div></td></tr>
+        <tr class="ligne-retard"><td class="nowrap"><a href="{{ l.get_absolute_url }}">{{ l.numero }}</a></td><td class="nowrap code">{{ l.engin.code }}</td><td>{{ l.client }}</td><td class="nowrap">{% badge "retard" "Retard" %}<div class="petit doux">prévu le {{ l.date_fin_prevue|date:"d/m/Y" }}</div></td></tr>
       {% endfor %}
       {% for l in fin_proche %}
-        <tr><td class="nowrap"><a href="{{ l.get_absolute_url }}">{{ l.numero }}</a></td><td class="nowrap">{{ l.engin.code }}</td><td>{{ l.client }}</td><td>{% badge "en_cours" "Retour" %} <span class="petit">{{ l.date_fin_prevue|date:"d/m/Y" }}</span></td></tr>
+        <tr><td class="nowrap"><a href="{{ l.get_absolute_url }}">{{ l.numero }}</a></td><td class="nowrap code">{{ l.engin.code }}</td><td>{{ l.client }}</td><td class="nowrap">{% badge "en_cours" "Retour" %}<div class="petit doux">{{ l.date_fin_prevue|date:"d/m/Y" }}</div></td></tr>
       {% endfor %}
       {% for l in departs %}
-        <tr><td class="nowrap"><a href="{{ l.get_absolute_url }}">{{ l.numero }}</a></td><td class="nowrap">{{ l.engin.code }}</td><td>{{ l.client }}</td><td>{% badge "reservee" "Départ" %} <span class="petit">{{ l.date_debut|date:"d/m/Y" }}</span></td></tr>
+        <tr><td class="nowrap"><a href="{{ l.get_absolute_url }}">{{ l.numero }}</a></td><td class="nowrap code">{{ l.engin.code }}</td><td>{{ l.client }}</td><td class="nowrap">{% badge "reservee" "Départ" %}<div class="petit doux">{{ l.date_debut|date:"d/m/Y" }}</div></td></tr>
       {% endfor %}
       {% if not en_retard and not fin_proche and not departs %}<tr><td colspan="4" class="vide">Rien à signaler pour les 7 prochains jours.</td></tr>{% endif %}
       </tbody>
@@ -75,7 +76,7 @@
       <thead><tr><th>N°</th><th>Engin</th><th>Objet</th><th>Statut</th></tr></thead>
       <tbody>
       {% for i in interventions_ouvertes %}
-        <tr{% if i.en_retard %} class="ligne-retard"{% endif %}><td class="nowrap"><a href="{{ i.get_absolute_url }}">{{ i.numero }}</a></td><td class="nowrap">{{ i.engin.code }}</td><td>{{ i.titre }}<div class="petit doux">{{ i.get_type_display }}</div></td><td>{% badge i.statut i.get_statut_display %}<div class="petit doux">{{ i.date_prevue|date:"d/m/Y" }}</div></td></tr>
+        <tr{% if i.en_retard %} class="ligne-retard"{% endif %}><td class="nowrap"><a href="{{ i.get_absolute_url }}">{{ i.numero }}</a></td><td class="nowrap code">{{ i.engin.code }}</td><td>{{ i.titre }}<div class="petit doux">{{ i.get_type_display }}</div></td><td class="nowrap">{% badge i.statut i.get_statut_display %}<div class="petit doux">{{ i.date_prevue|date:"d/m/Y" }}</div></td></tr>
       {% empty %}<tr><td colspan="4" class="vide">Aucune intervention ouverte.</td></tr>{% endfor %}
       </tbody>
     </table></div>
@@ -87,11 +88,21 @@
       <thead><tr><th>Document</th><th>Engin</th><th>Expiration</th></tr></thead>
       <tbody>
       {% for d in documents_expiration %}
-        <tr><td>{{ d.titre }}<div class="petit doux">{{ d.get_type_display }}</div></td><td>{% if d.engin %}<a href="{{ d.engin.get_absolute_url }}?onglet=documents">{{ d.engin.code }}</a>{% endif %}</td>
-        <td>{% if d.jours_avant_expiration < 0 %}{% badge "en_retard" "Expiré" %}{% else %}{% badge "bientot" "Bientôt" %}{% endif %} {{ d.date_expiration|date:"d/m/Y" }}</td></tr>
+        <tr><td>{{ d.titre }}<div class="petit doux">{{ d.get_type_display }}</div></td><td>{% if d.engin %}<a class="code" href="{{ d.engin.get_absolute_url }}?onglet=documents">{{ d.engin.code }}</a>{% endif %}</td>
+        <td class="nowrap">{% if d.jours_avant_expiration < 0 %}{% badge "en_retard" "Expiré" %}{% else %}{% badge "bientot" "Bientôt" %}{% endif %}<div class="petit doux">{{ d.date_expiration|date:"d/m/Y" }}</div></td></tr>
       {% empty %}<tr><td colspan="3" class="vide">Aucun document n'expire dans les 30 jours.</td></tr>{% endfor %}
       </tbody>
     </table></div>
   </div>
 </div>
+<script>
+document.querySelectorAll("[data-filtre]").forEach(function (b) {
+  b.addEventListener("click", function () {
+    document.querySelectorAll("[data-filtre]").forEach(function (x) { x.classList.toggle("actif", x === b); });
+    document.querySelectorAll("[data-flotte] .tuile").forEach(function (t) {
+      t.hidden = !!b.dataset.filtre && t.dataset.statut !== b.dataset.filtre;
+    });
+  });
+});
+</script>
 {% endblock %}

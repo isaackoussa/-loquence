@@ -1,5 +1,5 @@
 {% load static parc_extras %}<!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="fr" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fiche d'intervention {{ i.numero }}</title><link rel="stylesheet" href="{% static 'parc/style.css' %}"></head>
 <body>
 <div class="barre-impression"><button class="btn btn-primaire" onclick="window.print()">Imprimer / enregistrer en PDF</button> <a class="btn" href="{{ i.get_absolute_url }}">Retour</a></div>

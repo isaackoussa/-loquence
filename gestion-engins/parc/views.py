@@ -113,6 +113,37 @@ def date_param(valeur, defaut):
         return defaut
 
 
+def annoter_flotte(engins, plans_alerte=None):
+    """Ajoute à chaque engin sa location en cours, son immobilisation et son alerte d'entretien."""
+    engins = list(engins)
+    ids = [e.pk for e in engins]
+    locations = {
+        l.engin_id: l
+        for l in Location.objects.filter(engin_id__in=ids, statut=Location.Statut.EN_COURS).select_related("client", "chantier")
+    }
+    immobilisations = {}
+    for i in Intervention.objects.filter(
+        engin_id__in=ids, statut=Intervention.Statut.EN_COURS, immobilise=True
+    ).order_by("-date_debut"):
+        immobilisations[i.engin_id] = i
+    if plans_alerte is None:
+        plans_alerte = [
+            pl for pl in services.plans_avec_etat(
+                PlanEntretien.objects.filter(engin_id__in=ids, actif=True).select_related("engin"), Parametres.charger()
+            ) if pl.etat_calcule != PlanEntretien.Etat.OK
+        ]
+    alertes = {}
+    for pl in plans_alerte:
+        actuel = alertes.get(pl.engin_id)
+        if actuel is None or (pl.etat_calcule == PlanEntretien.Etat.EN_RETARD and actuel.etat_calcule != pl.etat_calcule):
+            alertes[pl.engin_id] = pl
+    for e in engins:
+        e.loc = locations.get(e.pk)
+        e.immobilisation = immobilisations.get(e.pk)
+        e.alerte = alertes.get(e.pk)
+    return engins
+
+
 # --------------------------------------------------------------------------- #
 # Tableau de bord
 # --------------------------------------------------------------------------- #
@@ -132,7 +163,7 @@ def tableau_de_bord(request):
         (s, Engin.Statut(s).label, statuts.get(s, 0)) for s in Engin.Statut.values
     ]
 
-    locations_en_cours = Location.objects.filter(statut=Location.Statut.EN_COURS).select_related("engin", "client")
+    locations_en_cours = Location.objects.filter(statut=Location.Statut.EN_COURS).select_related("engin", "client", "chantier")
     en_retard = [l for l in locations_en_cours if l.en_retard]
     fin_proche = [
         l for l in locations_en_cours if not l.en_retard and l.date_fin_prevue <= jour + timedelta(days=7)
@@ -174,6 +205,8 @@ def tableau_de_bord(request):
         for l in Location.objects.filter(statut__in=[Location.Statut.EN_COURS, Location.Statut.TERMINEE])
     )
 
+    flotte = annoter_flotte(Engin.objects.exclude(statut=Engin.Statut.HORS_SERVICE).select_related("categorie"), plans_alerte)
+
     return render(
         request,
         "parc/tableau_de_bord.html",
@@ -195,6 +228,8 @@ def tableau_de_bord(request):
             "carburant_mois": carburant_mois,
             "impayes": impayes,
             "mois": debut_mois,
+            "flotte": flotte,
+            "prenom": request.user.first_name or request.user.username,
         },
     )
 
@@ -342,11 +377,13 @@ def engin_liste(request):
         engins = engins.exclude(statut=Engin.Statut.HORS_SERVICE)
     if request.GET.get("marque"):
         engins = engins.filter(marque__iexact=request.GET["marque"])
+    page = paginer(request, engins, 60)
+    page.object_list = annoter_flotte(page.object_list)
     return render(
         request,
         "parc/engin_liste.html",
         {
-            "page": paginer(request, engins),
+            "page": page,
             "categories": Categorie.objects.all(),
             "statuts": Engin.Statut.choices,
             "marques": Engin.objects.order_by("marque").values_list("marque", flat=True).distinct(),
