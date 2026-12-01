@@ -5,6 +5,7 @@
 """
 
 import socket
+import sys
 
 from django.core.management import call_command
 from django.core.management.base import BaseCommand
@@ -44,6 +45,21 @@ class Command(BaseCommand):
         call_command("migrate", interactive=False, verbosity=0)
         call_command("initialiser", verbosity=0)
         call_command("collectstatic", interactive=False, verbosity=0)
+
+        from django.contrib.auth import get_user_model
+
+        if not get_user_model().objects.filter(is_superuser=True).exists():
+            if sys.stdin and sys.stdin.isatty():
+                self.stdout.write(self.style.WARNING(
+                    "\nPremier lancement : créez le compte ADMINISTRATEUR "
+                    "(identifiant et mot de passe d'au moins 8 caractères).\n"
+                ))
+                call_command("createsuperuser")
+            else:
+                self.stdout.write(self.style.WARNING(
+                    "Aucun administrateur : lancez « python manage.py createsuperuser »."
+                ))
+
         if not options["sans_sauvegarde"]:
             archive = creer_sauvegarde()
             self.stdout.write(f"Sauvegarde automatique : {archive}")

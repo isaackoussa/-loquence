@@ -30,7 +30,29 @@ des documents, avec **exports Excel** sur la période de votre choix.
 
 ---
 
-## Installation sur le PC serveur (Windows)
+## Installation par clé USB (recommandée : ni Python, ni Internet)
+
+La **version portable** contient tout : un Python officiel « embarqué » (rien n'est installé dans Windows),
+les composants et le programme. Windows 10 ou 11, 64 bits.
+
+**Obtenir la version portable** (sur n'importe quel ordinateur relié à Internet) :
+- sur GitHub, onglet **Actions** → « Version portable Windows » → dernière exécution réussie →
+  fichier **GestionParc-portable-windows** en bas de la page ; elle y est construite et testée automatiquement
+  sur Windows à chaque modification ;
+- ou la fabriquer soi-même : `python outils/construire_portable.py` (résultat dans `dist/`).
+
+**Installer sur le PC serveur** :
+1. Décompressez le fichier sur la clé USB, puis copiez le dossier `GestionParc` sur le PC
+   (par exemple `C:\GestionParc`). Évitez de travailler directement sur la clé.
+2. Clic droit sur `OUVRIR-PARE-FEU.bat` → *Exécuter en tant qu'administrateur* (une fois).
+3. Double-cliquez sur `DEMARRER.bat`. Au premier lancement, il demande de créer le **compte administrateur**,
+   puis affiche l'adresse à taper sur les autres postes. Laissez la fenêtre ouverte.
+
+Dans cette version, les fichiers s'appellent `DEMARRER.bat`, `SAUVEGARDER.bat`, `COMPTE-ADMINISTRATEUR.bat`
+(compte oublié) et `OUVRIR-PARE-FEU.bat` ; les données sont dans `GestionParc\donnees`. Pour mettre à jour,
+remplacez seulement les dossiers `programme` et `python`.
+
+## Installation avec Python déjà installé (Windows)
 
 Choisissez un PC qui reste **allumé pendant les heures de travail** et qui est branché au réseau de l'entreprise.
 

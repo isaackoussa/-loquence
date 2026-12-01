@@ -3,3 +3,4 @@ donnees/
 staticfiles/
 __pycache__/
 *.pyc
+dist/
