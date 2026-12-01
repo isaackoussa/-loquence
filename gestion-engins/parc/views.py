@@ -864,7 +864,7 @@ def client_liste(request):
     clients = Client.objects.annotate(
         nb_locations=Count("locations", distinct=True),
         nb_en_cours=Count("locations", filter=Q(locations__statut=Location.Statut.EN_COURS), distinct=True),
-    .order_by("nom")
+    ).order_by("nom")
     q = request.GET.get("q", "").strip()
     if q:
         clients = clients.filter(
