@@ -1,0 +1,87 @@
+{% extends "parc/base.html" %}
+{% load parc_extras %}
+{% block titre %}{{ l.numero }}{% endblock %}
+{% block contenu %}
+<div class="entete-page">
+  <div>
+    <h1>Location {{ l.numero }} {% badge l.statut l.get_statut_display %}{% if l.en_retard %} {% badge "retard" "Retour en retard" %}{% endif %}</h1>
+    <div class="sous-titre"><a href="{{ l.engin.get_absolute_url }}">{{ l.engin }}</a> → <a href="{{ l.client.get_absolute_url }}">{{ l.client }}</a>{% if l.chantier %} · {{ l.chantier }}{% endif %}</div>
+  </div>
+  <div class="actions">
+    {% if perms.parc.change_location %}
+      {% if l.statut == 'reservee' %}<a class="btn btn-accent" href="{% url 'location_depart' l.pk %}">Enregistrer la sortie</a>{% endif %}
+      {% if l.statut == 'en_cours' %}<a class="btn btn-succes" href="{% url 'location_retour' l.pk %}">Enregistrer le retour</a>{% endif %}
+      {% if l.statut != 'annulee' %}<a class="btn" href="{% url 'location_modifier' l.pk %}">Modifier</a>{% endif %}
+    {% endif %}
+    <a class="btn" href="{% url 'location_imprimer' l.pk %}" target="_blank">Imprimer le bon</a>
+  </div>
+</div>
+<div class="grille g2">
+  <div class="carte">
+    <h2>Location</h2>
+    <dl class="infos">
+      <dt>Client</dt><dd><a href="{{ l.client.get_absolute_url }}">{{ l.client }}</a>{% if l.client.telephone %} · {{ l.client.telephone }}{% endif %}</dd>
+      <dt>Chantier</dt><dd>{{ l.chantier|default:"—" }}{% if l.chantier.responsable %}<div class="petit doux">{{ l.chantier.responsable }} {{ l.chantier.telephone }}</div>{% endif %}</dd>
+      <dt>Engin</dt><dd><a href="{{ l.engin.get_absolute_url }}">{{ l.engin }}</a></dd>
+      <dt>Début</dt><dd>{{ l.date_debut|date:"l d/m/Y" }}</dd>
+      <dt>Fin prévue</dt><dd>{{ l.date_fin_prevue|date:"l d/m/Y" }}</dd>
+      <dt>Retour effectif</dt><dd>{{ l.date_retour|date:"l d/m/Y"|default:"—" }}</dd>
+      <dt>Durée</dt><dd>{{ l.nb_jours }} jour{{ l.nb_jours|pluralize }}</dd>
+      <dt>Chauffeur</dt><dd>{% if l.avec_chauffeur %}Oui{% if l.chauffeur %} – {{ l.chauffeur }}{% endif %}{% else %}Non (engin seul){% endif %}</dd>
+      <dt>Créée par</dt><dd>{{ l.cree_par|default:"—" }} le {{ l.cree_le|date:"d/m/Y" }}</dd>
+    </dl>
+    {% if l.notes %}<p class="mt">{{ l.notes|linebreaksbr }}</p>{% endif %}
+  </div>
+  <div class="carte">
+    <h2>Montants</h2>
+    <table class="montants" style="width:100%">
+      <tr><td>Location : {{ l.quantite_facturee|floatformat:"-1" }} {{ l.unite }} × {{ l.prix_unitaire|fcfa }}</td><td>{{ l.montant_location|fcfa }}</td></tr>
+      {% if l.avec_chauffeur %}<tr><td>Chauffeur : {{ l.nb_jours }} j × {{ l.frais_chauffeur_jour|fcfa }}</td><td>{{ l.montant_chauffeur|fcfa }}</td></tr>{% endif %}
+      {% if l.frais_transport %}<tr><td>Transport</td><td>{{ l.frais_transport|fcfa }}</td></tr>{% endif %}
+      {% if l.remise %}<tr><td>Remise</td><td>− {{ l.remise|fcfa }}</td></tr>{% endif %}
+      <tr class="total"><td>Total HT</td><td>{{ l.montant_ht|fcfa }}</td></tr>
+      <tr><td>TVA {% if l.soumis_tva %}{{ l.taux_tva|floatformat:"-2" }} %{% else %}(non soumis){% endif %}</td><td>{{ l.montant_tva|fcfa }}</td></tr>
+      <tr class="total"><td>Total TTC</td><td>{{ l.montant_ttc|fcfa }}</td></tr>
+      <tr><td>Déjà payé</td><td>{{ l.montant_paye|fcfa }}</td></tr>
+      <tr><td><strong>Reste à payer</strong></td><td><strong>{{ l.reste_a_payer|fcfa }}</strong></td></tr>
+      {% if l.caution %}<tr><td class="doux">Caution</td><td class="doux">{{ l.caution|fcfa }}</td></tr>{% endif %}
+    </table>
+    {% if l.mode_tarif == 'heure' and l.heures_utilisees is None %}<p class="petit doux">Facturation à l'heure : le montant sera calculé au retour, d'après le compteur.</p>{% endif %}
+  </div>
+</div>
+<div class="grille g2 mt">
+  <div class="carte">
+    <h2>Sortie (état des lieux de départ)</h2>
+    {% if l.heures_depart is not None %}
+    <dl class="infos"><dt>Compteur</dt><dd>{{ l.heures_depart|heures }}</dd><dt>Carburant</dt><dd>{% if l.carburant_depart is not None %}{{ l.carburant_depart }} %{% else %}—{% endif %}</dd></dl>
+    {% if l.etat_depart %}<p>{{ l.etat_depart|linebreaksbr }}</p>{% endif %}
+    {% else %}<p class="doux">Sortie non encore enregistrée.</p>{% endif %}
+  </div>
+  <div class="carte">
+    <h2>Retour (état des lieux de retour)</h2>
+    {% if l.heures_retour is not None %}
+    <dl class="infos"><dt>Compteur</dt><dd>{{ l.heures_retour|heures }} <span class="doux">({{ l.heures_utilisees|heures }} utilisées)</span></dd><dt>Carburant</dt><dd>{% if l.carburant_retour is not None %}{{ l.carburant_retour }} %{% else %}—{% endif %}</dd></dl>
+    {% if l.etat_retour %}<p>{{ l.etat_retour|linebreaksbr }}</p>{% endif %}
+    {% else %}<p class="doux">Retour non encore enregistré.</p>{% endif %}
+  </div>
+</div>
+<div class="carte mt">
+  <div class="entete-carte"><h2>Photos et documents (état des lieux, bon signé…)</h2>{% if perms.parc.add_document %}<a class="btn btn-petit btn-primaire" href="{% url 'document_ajouter' 'location' l.pk %}?type=etat_des_lieux">+ Ajouter</a>{% endif %}</div>
+  {% include "parc/_documents.html" %}
+</div>
+{% if interventions or pleins %}
+<div class="grille g2 mt">
+  <div class="carte"><h2>Interventions pendant la location</h2>
+    <table class="tableau"><tbody>{% for i in interventions %}<tr><td><a href="{{ i.get_absolute_url }}">{{ i.numero }}</a></td><td>{{ i.titre }}</td><td>{% badge i.statut i.get_statut_display %}</td></tr>{% empty %}<tr><td class="vide">Aucune.</td></tr>{% endfor %}</tbody></table>
+  </div>
+  <div class="carte"><h2>Carburant</h2>
+    <table class="tableau"><tbody>{% for c in pleins %}<tr><td>{{ c.date|date:"d/m/Y" }}</td><td class="num">{{ c.litres|nombre:2 }} L</td><td class="num">{{ c.montant|fcfa }}</td><td>{% if c.a_charge_client %}à refacturer{% endif %}</td></tr>{% empty %}<tr><td class="vide">Aucun.</td></tr>{% endfor %}</tbody></table>
+  </div>
+</div>
+{% endif %}
+<div class="actions mt">
+  {% if l.statut == 'en_cours' and perms.parc.add_intervention %}<a class="btn btn-petit btn-danger" href="{% url 'intervention_creer' %}?location={{ l.pk }}&type=panne">Signaler une panne sur ce chantier</a>{% endif %}
+  {% if l.statut == 'reservee' and perms.parc.change_location %}<form method="post" action="{% url 'location_annuler' l.pk %}" onsubmit="return confirm('Annuler cette réservation ?')">{% csrf_token %}<button class="btn btn-petit" type="submit">Annuler la réservation</button></form>{% endif %}
+  {% if perms.parc.delete_location %}<a class="btn btn-petit btn-danger" href="{% url 'location_supprimer' l.pk %}">Supprimer</a>{% endif %}
+</div>
+{% endblock %}

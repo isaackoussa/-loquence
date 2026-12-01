@@ -1,0 +1,22 @@
+{% extends "parc/base.html" %}
+{% load parc_extras %}
+{% block titre %}Carburant{% endblock %}
+{% block contenu %}
+<div class="entete-page"><div><h1>Carburant</h1></div>
+  <div class="actions">{% if perms.parc.add_carburant %}<a href="{% url 'carburant_creer' %}" class="btn btn-primaire">+ Nouveau plein</a>{% endif %}</div></div>
+<form class="filtres" method="get">
+  <div><label>Engin</label><select name="engin"><option value="">Tous</option>{% for e in engins %}<option value="{{ e.pk }}" {% if request.GET.engin == e.pk|stringformat:"s" %}selected{% endif %}>{{ e }}</option>{% endfor %}</select></div>
+  <div><label>Du</label><input type="date" name="du" value="{{ request.GET.du }}"></div>
+  <div><label>Au</label><input type="date" name="au" value="{{ request.GET.au }}"></div>
+  <div><label>&nbsp;</label><button class="btn" type="submit">Filtrer</button></div>
+</form>
+<div class="kpis"><div class="kpi"><div class="libelle">Total litres (filtre)</div><div class="valeur">{{ litres|nombre }} L</div></div><div class="kpi"><div class="libelle">Montant (filtre)</div><div class="valeur">{{ montant|fcfa }}</div></div></div>
+<div class="carte"><div class="tableau-conteneur"><table class="tableau">
+  <thead><tr><th>Date</th><th>Engin</th><th class="num">Litres</th><th class="num">Prix / L</th><th class="num">Montant</th><th class="num">Compteur</th><th>Fournisseur</th><th>Location</th><th></th></tr></thead>
+  <tbody>{% for c in page %}
+    <tr><td>{{ c.date|date:"d/m/Y" }}</td><td><a href="{{ c.engin.get_absolute_url }}">{{ c.engin.code }}</a></td><td class="num">{{ c.litres|nombre:2 }}</td><td class="num">{{ c.prix_litre|fcfa }}</td><td class="num">{{ c.montant|fcfa }}</td><td class="num">{{ c.compteur_heures|heures }}</td><td>{{ c.fournisseur }}</td>
+    <td>{% if c.location %}<a href="{{ c.location.get_absolute_url }}">{{ c.location.numero }}</a>{% if c.a_charge_client %} <span class="badge badge-bientot">client</span>{% endif %}{% endif %}</td>
+    <td class="nowrap droite">{% if perms.parc.change_carburant %}<a class="btn btn-petit" href="{% url 'carburant_modifier' c.pk %}">Modifier</a>{% endif %}{% if perms.parc.delete_carburant %} <a class="btn btn-petit btn-danger" href="{% url 'carburant_supprimer' c.pk %}">×</a>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="9" class="vide">Aucun plein enregistré.</td></tr>{% endfor %}</tbody>
+</table></div>{% include "parc/_pagination.html" %}</div>
+{% endblock %}

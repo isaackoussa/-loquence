@@ -1,0 +1,39 @@
+{% extends "parc/base.html" %}
+{% block titre %}Paramètres{% endblock %}
+{% block contenu %}
+<div class="entete-page"><h1>Paramètres</h1></div>
+<div class="grille g2">
+  <div class="carte">
+    <h2>Entreprise et alertes</h2>
+    <form method="post" novalidate>{% csrf_token %}
+      {% include "parc/_erreurs.html" %}
+      <div class="champs" style="grid-template-columns:1fr">{% for champ in form.visible_fields %}{% include "parc/_champ.html" %}{% endfor %}</div>
+      <div class="boutons-form"><button type="submit" class="btn btn-primaire">Enregistrer</button></div>
+    </form>
+  </div>
+  <div>
+    <div class="carte">
+      <div class="entete-carte"><h2>Catégories d'engins</h2><a class="btn btn-petit btn-primaire" href="{% url 'categorie_creer' %}">+ Catégorie</a></div>
+      <table class="tableau"><tbody>{% for c in categories %}<tr><td>{{ c.nom }}</td><td class="num">{{ c.nb }} engin{{ c.nb|pluralize }}</td><td class="droite nowrap"><a class="btn btn-petit" href="{% url 'categorie_modifier' c.pk %}">Modifier</a>{% if not c.nb %} <a class="btn btn-petit btn-danger" href="{% url 'categorie_supprimer' c.pk %}">×</a>{% endif %}</td></tr>{% endfor %}</tbody></table>
+    </div>
+    <div class="carte">
+      <div class="entete-carte"><h2>Plans d'entretien types</h2><a class="btn btn-petit btn-primaire" href="{% url 'modele_creer' %}">+ Modèle</a></div>
+      <p class="petit doux">Appliqués automatiquement à chaque nouvel engin. Intervalles indicatifs : adaptez-les au manuel d'entretien de chaque constructeur.</p>
+      <table class="tableau"><thead><tr><th>Opération</th><th>Catégorie</th><th>Intervalle</th><th></th></tr></thead><tbody>{% for m in modeles %}<tr><td>{{ m.libelle }}</td><td>{{ m.categorie|default:"Toutes" }}</td><td class="nowrap">{% if m.intervalle_heures %}{{ m.intervalle_heures }} h{% endif %}{% if m.intervalle_heures and m.intervalle_jours %} / {% endif %}{% if m.intervalle_jours %}{{ m.intervalle_jours }} j{% endif %}</td><td class="droite nowrap"><a class="btn btn-petit" href="{% url 'modele_modifier' m.pk %}">Modifier</a> <a class="btn btn-petit btn-danger" href="{% url 'modele_supprimer' m.pk %}">×</a></td></tr>{% endfor %}</tbody></table>
+    </div>
+    {% if user.is_superuser %}
+    <div class="carte">
+      <h2>Sauvegardes</h2>
+      <p class="petit">Une sauvegarde est faite automatiquement à chaque démarrage du serveur (les 30 dernières sont gardées dans <code>donnees/sauvegardes</code>). <strong>Copiez régulièrement une sauvegarde sur une clé USB ou un disque externe.</strong></p>
+      <a class="btn btn-primaire" href="{% url 'sauvegarde' %}">Créer et télécharger une sauvegarde maintenant</a>
+      {% if sauvegardes %}<ul class="petit doux mt">{% for s in sauvegardes %}<li>{{ s.name }}</li>{% endfor %}</ul>{% endif %}
+    </div>
+    <div class="carte">
+      <h2>Utilisateurs et droits</h2>
+      <p class="petit">Rôles disponibles : <strong>Gestionnaire</strong> (tout), <strong>Commercial (locations)</strong>, <strong>Atelier (entretien)</strong>, <strong>Consultation</strong> (lecture seule).</p>
+      <a class="btn" href="{% url 'admin:auth_user_add' %}">+ Créer un utilisateur</a> <a class="btn" href="{% url 'admin:auth_user_changelist' %}">Gérer les utilisateurs</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

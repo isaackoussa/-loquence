@@ -1,0 +1,166 @@
+{% extends "parc/base.html" %}
+{% load parc_extras %}
+{% block titre %}{{ engin.code }}{% endblock %}
+{% block contenu %}
+<div class="entete-page">
+  <div>
+    <h1>{{ engin.code }} · {{ engin.marque }} {{ engin.modele }} {% badge engin.statut engin.get_statut_display %}</h1>
+    <div class="sous-titre">{{ engin.categorie }}{% if engin.numero_serie %} · N° de série {{ engin.numero_serie }}{% endif %} · Compteur : <strong>{{ engin.compteur_heures|heures }}</strong></div>
+  </div>
+  <div class="actions">
+    {% if perms.parc.add_location and engin.statut != 'hors_service' %}<a class="btn btn-primaire" href="{% url 'location_creer' %}?engin={{ engin.pk }}">+ Louer</a>{% endif %}
+    {% if perms.parc.add_releveheures %}<a class="btn" href="{% url 'releve_ajouter' engin.pk %}">Relever le compteur</a>{% endif %}
+    {% if perms.parc.add_intervention %}<a class="btn" href="{% url 'intervention_creer' %}?engin={{ engin.pk }}">+ Intervention</a>
+    <a class="btn btn-danger" href="{% url 'intervention_creer' %}?engin={{ engin.pk }}&type=panne">Panne</a>{% endif %}
+    {% if perms.parc.add_carburant %}<a class="btn" href="{% url 'carburant_creer' %}?engin={{ engin.pk }}">+ Carburant</a>{% endif %}
+    {% if perms.parc.change_engin %}<a class="btn" href="{% url 'engin_modifier' engin.pk %}">Modifier</a>{% endif %}
+  </div>
+</div>
+
+{% if location_en_cours %}<div class="encart">En location chez <a href="{{ location_en_cours.client.get_absolute_url }}"><strong>{{ location_en_cours.client }}</strong></a> depuis le {{ location_en_cours.date_debut|date:"d/m/Y" }}, retour prévu le {{ location_en_cours.date_fin_prevue|date:"d/m/Y" }} – <a href="{{ location_en_cours.get_absolute_url }}">{{ location_en_cours.numero }}</a></div>{% endif %}
+
+<nav class="onglets">
+  {% with u=engin.get_absolute_url %}
+  <a href="{{ u }}?onglet=resume" class="{% if onglet == 'resume' %}actif{% endif %}">Résumé</a>
+  <a href="{{ u }}?onglet=entretien" class="{% if onglet == 'entretien' %}actif{% endif %}">Plan d'entretien<span class="compte">{{ plans|length }}</span></a>
+  <a href="{{ u }}?onglet=interventions" class="{% if onglet == 'interventions' %}actif{% endif %}">Interventions<span class="compte">{{ interventions|length }}</span></a>
+  <a href="{{ u }}?onglet=locations" class="{% if onglet == 'locations' %}actif{% endif %}">Locations<span class="compte">{{ locations|length }}</span></a>
+  <a href="{{ u }}?onglet=heures" class="{% if onglet == 'heures' %}actif{% endif %}">Compteur</a>
+  <a href="{{ u }}?onglet=carburant" class="{% if onglet == 'carburant' %}actif{% endif %}">Carburant</a>
+  <a href="{{ u }}?onglet=documents" class="{% if onglet == 'documents' %}actif{% endif %}">Documents<span class="compte">{{ documents|length }}</span></a>
+  {% endwith %}
+</nav>
+
+{% if onglet == 'resume' %}
+<div class="kpis">
+  <div class="kpi"><div class="libelle">Utilisation {% now "Y" %}</div><div class="valeur">{{ stats.taux_annee|pourcent }}</div><div class="detail">{{ stats.jours_loues_annee }} jours loués / {{ stats.jours_annee }}</div><div class="barre-progression"><span style="width:{% widthratio stats.jours_loues_annee stats.jours_annee 100 %}%"></span></div></div>
+  <div class="kpi"><div class="libelle">CA location {% now "Y" %} (HT)</div><div class="valeur" title="{{ stats.ca_annee|fcfa }}">{{ stats.ca_annee|fcfa_court }}</div><div class="detail">{{ stats.nb_locations }} location{{ stats.nb_locations|pluralize }} au total</div></div>
+  <div class="kpi"><div class="libelle">Coût d'entretien total</div><div class="valeur" title="{{ stats.cout_entretien_total|fcfa }}">{{ stats.cout_entretien_total|fcfa_court }}</div><div class="detail">interventions terminées</div></div>
+  <div class="kpi"><div class="libelle">Carburant total</div><div class="valeur">{{ stats.carburant_litres|nombre }} L</div></div>
+</div>
+<div class="grille g2">
+  <div class="carte">
+    <h2>Caractéristiques</h2>
+    {% if engin.photo %}<img class="photo-engin" src="{{ engin.photo.url }}" alt="Photo {{ engin.code }}" style="margin-bottom:.8rem">{% endif %}
+    <dl class="infos">
+      <dt>Catégorie</dt><dd>{{ engin.categorie }}</dd>
+      <dt>Marque / modèle</dt><dd>{{ engin.marque }} {{ engin.modele }}</dd>
+      <dt>N° de série</dt><dd>{{ engin.numero_serie|default:"—" }}</dd>
+      <dt>Année</dt><dd>{{ engin.annee|default:"—" }}</dd>
+      <dt>Immatriculation</dt><dd>{{ engin.immatriculation|default:"—" }}</dd>
+      <dt>Poids</dt><dd>{% if engin.poids_tonnes %}{{ engin.poids_tonnes|nombre:1 }} t{% else %}—{% endif %}</dd>
+      <dt>Emplacement</dt><dd>{{ engin.emplacement|default:"—" }}</dd>
+      <dt>Acquisition</dt><dd>{{ engin.date_acquisition|date:"d/m/Y"|default:"—" }}{% if engin.valeur_acquisition %} · {{ engin.valeur_acquisition|fcfa }}{% endif %}</dd>
+    </dl>
+    {% if engin.notes %}<p class="mt">{{ engin.notes|linebreaksbr }}</p>{% endif %}
+  </div>
+  <div>
+    <div class="carte">
+      <h2>Tarifs de location (HT)</h2>
+      <dl class="infos">
+        <dt>À l'heure</dt><dd>{{ engin.tarif_heure|fcfa }}</dd>
+        <dt>À la journée</dt><dd>{{ engin.tarif_jour|fcfa }}</dd>
+        <dt>À la semaine</dt><dd>{{ engin.tarif_semaine|fcfa }}</dd>
+        <dt>Au mois</dt><dd>{{ engin.tarif_mois|fcfa }}</dd>
+      </dl>
+    </div>
+    <div class="carte">
+      <h2>Prochains entretiens</h2>
+      <table class="tableau"><tbody>
+        {% for p in plans|slice:":5" %}<tr><td>{{ p.libelle }}</td><td>{% include "parc/_echeance.html" %}</td></tr>
+        {% empty %}<tr><td class="vide">Aucun plan d'entretien.</td></tr>{% endfor %}
+      </tbody></table>
+    </div>
+    {% if prochaines %}
+    <div class="carte"><h2>Prochaines réservations</h2>
+      <table class="tableau"><tbody>{% for l in prochaines %}<tr><td><a href="{{ l.get_absolute_url }}">{{ l.numero }}</a></td><td>{{ l.client }}</td><td class="nowrap">{{ l.date_debut|date:"d/m" }} → {{ l.date_fin_prevue|date:"d/m/Y" }}</td></tr>{% endfor %}</tbody></table>
+    </div>{% endif %}
+  </div>
+</div>
+{% if perms.parc.delete_engin %}<p class="mt petit"><a href="{% url 'engin_supprimer' engin.pk %}" style="color:var(--rouge)">Supprimer cet engin</a></p>{% endif %}
+
+{% elif onglet == 'entretien' %}
+<div class="carte">
+  <div class="entete-carte"><h2>Plan d'entretien préventif</h2>
+    <div class="actions">
+      {% if perms.parc.add_planentretien %}
+      <form method="post" action="{% url 'plan_appliquer_modeles' engin.pk %}">{% csrf_token %}<button class="btn btn-petit" type="submit">Ajouter les opérations types</button></form>
+      <a class="btn btn-petit btn-primaire" href="{% url 'plan_creer' engin.pk %}">+ Opération</a>{% endif %}
+    </div>
+  </div>
+  <p class="doux petit">Quand une intervention qui couvre une opération est terminée, son échéance repart automatiquement du compteur et de la date de l'intervention.</p>
+  <div class="tableau-conteneur"><table class="tableau">
+    <thead><tr><th>Opération</th><th>Périodicité</th><th>Dernière fois</th><th>Prochaine échéance</th><th></th></tr></thead>
+    <tbody>
+    {% for p in plans %}
+      <tr>
+        <td>{{ p.libelle }}{% if not p.actif %} <span class="badge">inactive</span>{% endif %}{% if p.notes %}<div class="petit doux">{{ p.notes }}</div>{% endif %}</td>
+        <td>{{ p.periodicite }}</td>
+        <td class="nowrap">{% if p.derniere_heures is not None %}{{ p.derniere_heures|heures }}{% endif %}{% if p.derniere_date %}<div class="petit doux">{{ p.derniere_date|date:"d/m/Y" }}</div>{% endif %}</td>
+        <td class="nowrap">{% include "parc/_echeance.html" %}</td>
+        <td class="nowrap droite">
+          {% if perms.parc.add_intervention %}<a class="btn btn-petit" href="{% url 'intervention_creer' %}?plan={{ p.pk }}">Planifier</a>{% endif %}
+          {% if perms.parc.change_planentretien %}<a class="btn btn-petit" href="{% url 'plan_modifier' p.pk %}">Modifier</a>{% endif %}
+          {% if perms.parc.delete_planentretien %}<a class="btn btn-petit btn-danger" href="{% url 'plan_supprimer' p.pk %}">×</a>{% endif %}
+        </td>
+      </tr>
+    {% empty %}<tr><td colspan="5" class="vide">Aucune opération. Utilisez « Ajouter les opérations types » ou ajoutez-les une par une d'après le manuel du constructeur.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</div>
+
+{% elif onglet == 'interventions' %}
+<div class="carte"><div class="tableau-conteneur"><table class="tableau">
+  <thead><tr><th>N°</th><th>Date</th><th>Type</th><th>Objet</th><th class="num">Compteur</th><th>Statut</th><th class="num">Coût</th></tr></thead>
+  <tbody>
+  {% for i in interventions %}
+    <tr><td><a href="{{ i.get_absolute_url }}">{{ i.numero }}</a></td><td class="nowrap">{{ i.date_reference|date:"d/m/Y" }}</td><td>{{ i.get_type_display }}</td><td>{{ i.titre }}</td><td class="num">{{ i.compteur_heures|heures }}</td><td>{% badge i.statut i.get_statut_display %}</td><td class="num">{{ i.cout_total|fcfa }}</td></tr>
+  {% empty %}<tr><td colspan="7" class="vide">Aucune intervention.</td></tr>{% endfor %}
+  </tbody>
+</table></div></div>
+
+{% elif onglet == 'locations' %}
+<div class="carte"><div class="tableau-conteneur"><table class="tableau">
+  <thead><tr><th>N°</th><th>Client</th><th>Chantier</th><th>Période</th><th class="num">Heures</th><th>Statut</th><th class="num">Total TTC</th></tr></thead>
+  <tbody>
+  {% for l in locations %}
+    <tr><td><a href="{{ l.get_absolute_url }}">{{ l.numero }}</a></td><td>{{ l.client }}</td><td>{{ l.chantier|default:"—" }}</td><td class="nowrap">{{ l.date_debut|date:"d/m/Y" }} → {{ l.date_fin|date:"d/m/Y" }}</td><td class="num">{{ l.heures_utilisees|heures }}</td><td>{% badge l.statut l.get_statut_display %}</td><td class="num">{{ l.montant_ttc|fcfa }}</td></tr>
+  {% empty %}<tr><td colspan="7" class="vide">Aucune location.</td></tr>{% endfor %}
+  </tbody>
+</table></div></div>
+
+{% elif onglet == 'heures' %}
+<div class="carte">
+  <div class="entete-carte"><h2>Historique du compteur horaire</h2>{% if perms.parc.add_releveheures %}<a class="btn btn-petit btn-primaire" href="{% url 'releve_ajouter' engin.pk %}">+ Relevé</a>{% endif %}</div>
+  <div class="tableau-conteneur"><table class="tableau">
+    <thead><tr><th>Date</th><th class="num">Compteur</th><th>Origine</th><th>Commentaire</th><th>Saisi par</th><th></th></tr></thead>
+    <tbody>
+    {% for r in releves %}
+      <tr><td>{{ r.date|date:"d/m/Y" }}</td><td class="num">{{ r.heures|heures }}</td><td>{{ r.get_source_display }}</td><td>{{ r.commentaire }}</td><td>{{ r.cree_par|default:"" }}</td>
+      <td class="droite">{% if perms.parc.delete_releveheures %}<a class="btn btn-petit btn-danger" href="{% url 'releve_supprimer' r.pk %}">×</a>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="6" class="vide">Aucun relevé.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+  <p class="petit doux">Les 30 derniers relevés sont affichés. L'historique complet est disponible dans l'export Excel.</p>
+</div>
+
+{% elif onglet == 'carburant' %}
+<div class="carte">
+  <div class="entete-carte"><h2>Carburant</h2>{% if perms.parc.add_carburant %}<a class="btn btn-petit btn-primaire" href="{% url 'carburant_creer' %}?engin={{ engin.pk }}">+ Plein</a>{% endif %}</div>
+  <div class="tableau-conteneur"><table class="tableau">
+    <thead><tr><th>Date</th><th class="num">Litres</th><th class="num">Prix / L</th><th class="num">Montant</th><th class="num">Compteur</th><th>Fournisseur</th></tr></thead>
+    <tbody>
+    {% for c in pleins %}
+      <tr><td>{{ c.date|date:"d/m/Y" }}</td><td class="num">{{ c.litres|nombre:2 }}</td><td class="num">{{ c.prix_litre|fcfa }}</td><td class="num">{{ c.montant|fcfa }}</td><td class="num">{{ c.compteur_heures|heures }}</td><td>{{ c.fournisseur }}</td></tr>
+    {% empty %}<tr><td colspan="6" class="vide">Aucun plein enregistré.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</div>
+
+{% elif onglet == 'documents' %}
+<div class="carte">
+  <div class="entete-carte"><h2>Documents et photos</h2>{% if perms.parc.add_document %}<a class="btn btn-petit btn-primaire" href="{% url 'document_ajouter' 'engin' engin.pk %}">+ Ajouter</a>{% endif %}</div>
+  {% include "parc/_documents.html" %}
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "parc/base.html" %}
+{% block titre %}Clients{% endblock %}
+{% block contenu %}
+<div class="entete-page"><h1>Clients et chantiers</h1>
+  <div class="actions">{% if perms.parc.add_client %}<a href="{% url 'client_creer' %}" class="btn btn-primaire">+ Nouveau client</a>{% endif %}</div></div>
+<form class="filtres" method="get"><div class="recherche"><label>Recherche</label><input type="search" name="q" value="{{ q }}" placeholder="Nom, contact, téléphone, ville…"></div><div><label>&nbsp;</label><button class="btn" type="submit">Filtrer</button></div></form>
+<div class="carte"><div class="tableau-conteneur"><table class="tableau">
+  <thead><tr><th>Client</th><th>Contact</th><th>Téléphone</th><th>Ville</th><th class="num">Locations</th><th class="num">En cours</th></tr></thead>
+  <tbody>{% for c in page %}
+    <tr><td><a href="{{ c.get_absolute_url }}"><strong>{{ c.nom }}</strong></a><div class="petit doux">{{ c.get_type_display }}</div></td><td>{{ c.contact|default:"—" }}</td><td>{{ c.telephone|default:"—" }}</td><td>{{ c.ville|default:"—" }}</td><td class="num">{{ c.nb_locations }}</td><td class="num">{{ c.nb_en_cours }}</td></tr>
+  {% empty %}<tr><td colspan="6" class="vide">Aucun client.</td></tr>{% endfor %}</tbody>
+</table></div>{% include "parc/_pagination.html" %}</div>
+{% endblock %}

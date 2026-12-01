@@ -1,0 +1,15 @@
+{% with t=champ.widget_type %}
+<div class="champ{% if t == 'textarea' or t == 'checkboxselectmultiple' or t == 'selectmultiple' %} large{% endif %}{% if t == 'checkbox' %} case{% endif %}{% if champ.errors %} a-erreur{% endif %}">
+  {% if t == 'checkbox' %}
+    {{ champ }}
+    <div><label class="libelle" for="{{ champ.id_for_label }}">{{ champ.label }}</label>
+    {% if champ.help_text %}<div class="aide">{{ champ.help_text }}</div>{% endif %}
+    {% for e in champ.errors %}<div class="erreur">{{ e }}</div>{% endfor %}</div>
+  {% else %}
+    <label class="libelle" for="{{ champ.id_for_label }}">{{ champ.label }}{% if champ.field.required %} *{% endif %}</label>
+    {{ champ }}
+    {% if champ.help_text %}<div class="aide">{{ champ.help_text }}</div>{% endif %}
+    {% for e in champ.errors %}<div class="erreur">{{ e }}</div>{% endfor %}
+  {% endif %}
+</div>
+{% endwith %}

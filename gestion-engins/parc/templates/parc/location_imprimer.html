@@ -1,0 +1,45 @@
+{% load static parc_extras %}<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bon de location {{ l.numero }}</title><link rel="stylesheet" href="{% static 'parc/style.css' %}"></head>
+<body>
+<div class="barre-impression"><button class="btn btn-primaire" onclick="window.print()">Imprimer / enregistrer en PDF</button> <a class="btn" href="{{ l.get_absolute_url }}">Retour</a></div>
+<div class="document-imprime">
+  <div class="en-tete">
+    <div><h1>{{ parametres.nom_entreprise }}</h1><div class="petit">{{ parametres.adresse|linebreaksbr }}{% if parametres.telephone %}<br>Tél. {{ parametres.telephone }}{% endif %}{% if parametres.email %} · {{ parametres.email }}{% endif %}{% if parametres.ncc %}<br>NCC {{ parametres.ncc }}{% endif %}{% if parametres.rccm %} · RCCM {{ parametres.rccm }}{% endif %}</div></div>
+    <div class="droite"><h1>BON DE LOCATION</h1><div><strong>{{ l.numero }}</strong></div><div class="petit">Édité le {% now "d/m/Y" %}</div></div>
+  </div>
+  <div class="grille g2">
+    <div class="bloc"><strong>Client</strong><br>{{ l.client.nom }}{% if l.client.adresse %}<br>{{ l.client.adresse|linebreaksbr }}{% endif %}{% if l.client.ville %}<br>{{ l.client.ville }}{% endif %}{% if l.client.telephone %}<br>Tél. {{ l.client.telephone }}{% endif %}{% if l.client.ncc %}<br>NCC {{ l.client.ncc }}{% endif %}</div>
+    <div class="bloc"><strong>Chantier</strong><br>{% if l.chantier %}{{ l.chantier.nom }}<br>{{ l.chantier.adresse }} {{ l.chantier.ville }}{% if l.chantier.responsable %}<br>Responsable : {{ l.chantier.responsable }} {{ l.chantier.telephone }}{% endif %}{% else %}—{% endif %}</div>
+  </div>
+  <h3 class="mt">Engin loué</h3>
+  <table class="tableau"><tbody>
+    <tr><td>Engin</td><td><strong>{{ l.engin.code }}</strong> – {{ l.engin.categorie }} {{ l.engin.marque }} {{ l.engin.modele }}</td></tr>
+    <tr><td>N° de série</td><td>{{ l.engin.numero_serie|default:"—" }}{% if l.engin.immatriculation %} · Immatriculation {{ l.engin.immatriculation }}{% endif %}</td></tr>
+    <tr><td>Période</td><td>du {{ l.date_debut|date:"d/m/Y" }} au {{ l.date_fin|date:"d/m/Y" }} ({{ l.nb_jours }} jour{{ l.nb_jours|pluralize }})</td></tr>
+    <tr><td>Chauffeur</td><td>{% if l.avec_chauffeur %}Fourni{% if l.chauffeur %} : {{ l.chauffeur }}{% endif %}{% else %}Non (engin seul){% endif %}</td></tr>
+    <tr><td>Compteur départ / retour</td><td>{{ l.heures_depart|heures }} / {{ l.heures_retour|heures }}</td></tr>
+    <tr><td>Carburant départ / retour</td><td>{% if l.carburant_depart is not None %}{{ l.carburant_depart }} %{% else %}—{% endif %} / {% if l.carburant_retour is not None %}{{ l.carburant_retour }} %{% else %}—{% endif %}</td></tr>
+  </tbody></table>
+  {% if l.etat_depart or l.etat_retour %}<div class="grille g2 mt"><div class="bloc"><strong>État au départ</strong><br>{{ l.etat_depart|linebreaksbr|default:"—" }}</div><div class="bloc"><strong>État au retour</strong><br>{{ l.etat_retour|linebreaksbr|default:"—" }}</div></div>{% endif %}
+  <h3 class="mt">Montants</h3>
+  <table class="tableau">
+    <thead><tr><th>Désignation</th><th class="num">Quantité</th><th class="num">Prix unitaire</th><th class="num">Montant</th></tr></thead>
+    <tbody>
+      <tr><td>Location ({{ l.get_mode_tarif_display|lower }})</td><td class="num">{{ l.quantite_facturee|floatformat:"-1" }} {{ l.unite }}</td><td class="num">{{ l.prix_unitaire|fcfa }}</td><td class="num">{{ l.montant_location|fcfa }}</td></tr>
+      {% if l.avec_chauffeur and l.frais_chauffeur_jour %}<tr><td>Chauffeur</td><td class="num">{{ l.nb_jours }} j</td><td class="num">{{ l.frais_chauffeur_jour|fcfa }}</td><td class="num">{{ l.montant_chauffeur|fcfa }}</td></tr>{% endif %}
+      {% if l.frais_transport %}<tr><td>Transport porte-engin</td><td></td><td></td><td class="num">{{ l.frais_transport|fcfa }}</td></tr>{% endif %}
+      {% if l.remise %}<tr><td>Remise</td><td></td><td></td><td class="num">− {{ l.remise|fcfa }}</td></tr>{% endif %}
+    </tbody>
+    <tfoot>
+      <tr><td colspan="3">Total HT</td><td class="num">{{ l.montant_ht|fcfa }}</td></tr>
+      <tr><td colspan="3">TVA {% if l.soumis_tva %}{{ l.taux_tva|floatformat:"-2" }} %{% else %}(non soumis){% endif %}</td><td class="num">{{ l.montant_tva|fcfa }}</td></tr>
+      <tr><td colspan="3">Total TTC</td><td class="num">{{ l.montant_ttc|fcfa }}</td></tr>
+      {% if l.montant_paye %}<tr><td colspan="3">Déjà payé</td><td class="num">{{ l.montant_paye|fcfa }}</td></tr><tr><td colspan="3">Reste à payer</td><td class="num">{{ l.reste_a_payer|fcfa }}</td></tr>{% endif %}
+      {% if l.caution %}<tr><td colspan="3">Caution versée</td><td class="num">{{ l.caution|fcfa }}</td></tr>{% endif %}
+    </tfoot>
+  </table>
+  {% if parametres.conditions_location %}<div class="conditions"><strong>Conditions :</strong> {{ parametres.conditions_location }}</div>{% endif %}
+  <div class="signatures"><div>Pour {{ parametres.nom_entreprise }}</div><div>Le client (« lu et approuvé »)</div></div>
+</div>
+</body></html>

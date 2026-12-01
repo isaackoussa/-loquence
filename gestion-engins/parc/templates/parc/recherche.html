@@ -1,0 +1,13 @@
+{% extends "parc/base.html" %}
+{% load parc_extras %}
+{% block titre %}Recherche{% endblock %}
+{% block contenu %}
+<div class="entete-page"><h1>Recherche : « {{ q }} »</h1></div>
+{% if not q %}<p class="doux">Saisissez un terme dans la barre de recherche.</p>{% else %}
+<div class="grille g2">
+  <div class="carte"><h2>Engins</h2><table class="tableau"><tbody>{% for e in resultats.engins %}<tr><td><a href="{{ e.get_absolute_url }}">{{ e }}</a></td><td>{% badge e.statut e.get_statut_display %}</td></tr>{% empty %}<tr><td class="vide">Aucun.</td></tr>{% endfor %}</tbody></table></div>
+  <div class="carte"><h2>Clients</h2><table class="tableau"><tbody>{% for c in resultats.clients %}<tr><td><a href="{{ c.get_absolute_url }}">{{ c.nom }}</a></td><td>{{ c.telephone }}</td></tr>{% empty %}<tr><td class="vide">Aucun.</td></tr>{% endfor %}</tbody></table></div>
+  <div class="carte"><h2>Locations</h2><table class="tableau"><tbody>{% for l in resultats.locations %}<tr><td><a href="{{ l.get_absolute_url }}">{{ l.numero }}</a></td><td>{{ l.client }}</td><td>{{ l.engin.code }}</td><td>{% badge l.statut l.get_statut_display %}</td></tr>{% empty %}<tr><td class="vide">Aucune.</td></tr>{% endfor %}</tbody></table></div>
+  <div class="carte"><h2>Interventions</h2><table class="tableau"><tbody>{% for i in resultats.interventions %}<tr><td><a href="{{ i.get_absolute_url }}">{{ i.numero }}</a></td><td>{{ i.engin.code }}</td><td>{{ i.titre }}</td></tr>{% empty %}<tr><td class="vide">Aucune.</td></tr>{% endfor %}</tbody></table></div>
+</div>{% endif %}
+{% endblock %}

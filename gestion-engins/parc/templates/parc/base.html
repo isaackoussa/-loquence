@@ -1,0 +1,86 @@
+{% load static %}<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titre %}Gestion du parc{% endblock %} · {{ parametres.nom_entreprise|default:"Gestion du parc" }}</title>
+  <link rel="stylesheet" href="{% static 'parc/style.css' %}">
+  <link rel="icon" href="{% static 'parc/icone.svg' %}" type="image/svg+xml">
+</head>
+<body>
+<div class="app">
+  {% with n=request.resolver_match.url_name|default:"" %}
+  <aside class="menu" id="menu">
+    <div class="marque">
+      <strong><span class="pastille"></span>{{ parametres.nom_entreprise }}</strong>
+      <span>Gestion du parc d'engins</span>
+    </div>
+    <nav>
+      <a href="{% url 'tableau_de_bord' %}" class="{% if n == 'tableau_de_bord' %}actif{% endif %}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+        Tableau de bord</a>
+      <a href="{% url 'planning' %}" class="{% if n == 'planning' %}actif{% endif %}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        Planning</a>
+      <div class="titre-groupe">Activité</div>
+      <a href="{% url 'location_liste' %}" class="{% if 'location' in n %}actif{% endif %}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+        Locations</a>
+      <a href="{% url 'intervention_liste' %}" class="{% if 'intervention' in n %}actif{% endif %}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z"/></svg>
+        Entretiens et réparations</a>
+      <a href="{% url 'echeancier' %}" class="{% if n == 'echeancier' %}actif{% endif %}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        Échéancier d'entretien</a>
+      <a href="{% url 'carburant_liste' %}" class="{% if 'carburant' in n %}actif{% endif %}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 22V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v17M3 22h12M6 8h6M15 10h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3"/></svg>
+        Carburant</a>
+      <div class="titre-groupe">Référentiel</div>
+      <a href="{% url 'engin_liste' %}" class="{% if 'engin' in n or 'releve' in n or 'plan_' in n %}actif{% endif %}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 17h12v-5H9l-2-4H4v9"/><circle cx="5" cy="18" r="2"/><circle cx="12" cy="18" r="2"/><path d="M14 13l4-7 4 3-2 3"/><path d="M20 12l1 5h-4"/></svg>
+        Engins</a>
+      <a href="{% url 'client_liste' %}" class="{% if 'client' in n or 'chantier' in n %}actif{% endif %}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        Clients et chantiers</a>
+      <div class="titre-groupe">Outils</div>
+      <a href="{% url 'exports' %}" class="{% if n == 'exports' %}actif{% endif %}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+        Exports Excel</a>
+      {% if perms.parc.change_parametres %}
+      <a href="{% url 'parametres' %}" class="{% if 'parametres' in n or 'categorie' in n or 'modele' in n %}actif{% endif %}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        Paramètres</a>
+      {% endif %}
+      {% if user.is_superuser %}
+      <a href="{% url 'admin:auth_user_changelist' %}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        Utilisateurs et droits</a>
+      {% endif %}
+    </nav>
+    <div class="pied">
+      {{ user.get_full_name|default:user.username }}<br>
+      <a href="{% url 'mot_de_passe' %}">Changer mon mot de passe</a> ·
+      <form method="post" action="{% url 'deconnexion' %}" style="display:inline">{% csrf_token %}<button type="submit" style="background:none;border:0;color:#dfe7f1;padding:0;cursor:pointer;font:inherit">Déconnexion</button></form>
+    </div>
+  </aside>
+  {% endwith %}
+  <div class="principal">
+    <header class="barre">
+      <button class="bouton-menu" type="button" aria-label="Menu" onclick="document.getElementById('menu').classList.toggle('ouvert')">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
+      <form action="{% url 'recherche' %}" method="get" role="search">
+        <input type="search" name="q" placeholder="Rechercher un engin, un client, un n° de location…" value="{{ request.GET.q|default:'' }}">
+      </form>
+      <div class="utilisateur">{% now "l j F Y" %}</div>
+    </header>
+    <main class="contenu">
+      {% if messages %}
+      <ul class="messages">{% for m in messages %}<li class="{{ m.tags }}">{{ m }}</li>{% endfor %}</ul>
+      {% endif %}
+      {% block contenu %}{% endblock %}
+    </main>
+  </div>
+</div>
+</body>
+</html>

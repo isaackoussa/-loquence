@@ -1,0 +1,14 @@
+{% load parc_extras %}
+{% if documents %}
+<div class="vignettes">
+  {% for d in documents %}
+  <div class="vignette">
+    <a href="{{ d.fichier.url }}" target="_blank">{% if d.est_image %}<img src="{{ d.fichier.url }}" alt="{{ d.titre }}" loading="lazy">{% else %}<div class="fichier-icone">{{ d.fichier.name|slice:"-4:"|upper }}</div>{% endif %}</a>
+    <div class="legende-v"><strong>{{ d.titre }}</strong><br><span class="doux">{{ d.get_type_display }}{% if d.date_document %} · {{ d.date_document|date:"d/m/Y" }}{% endif %}</span>
+      {% if d.date_expiration %}<br>{% if d.jours_avant_expiration < 0 %}{% badge "en_retard" "Expiré" %}{% elif d.jours_avant_expiration <= 30 %}{% badge "bientot" "Expire bientôt" %}{% endif %} <span class="doux">exp. {{ d.date_expiration|date:"d/m/Y" }}</span>{% endif %}
+      {% if perms.parc.delete_document %}<br><a href="{% url 'document_supprimer' d.pk %}" class="petit" style="color:var(--rouge)">Supprimer</a>{% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}<p class="doux">Aucun document ni photo.</p>{% endif %}

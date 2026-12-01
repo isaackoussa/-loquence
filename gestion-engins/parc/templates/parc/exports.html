@@ -1,0 +1,24 @@
+{% extends "parc/base.html" %}
+{% block titre %}Exports Excel{% endblock %}
+{% block contenu %}
+<div class="entete-page"><div><h1>Exports Excel</h1><div class="sous-titre">Choisissez la période et les informations : vous obtenez un fichier Excel avec une feuille par sujet, des totaux et des filtres.</div></div></div>
+<div class="carte" style="max-width:900px">
+  <form method="get" novalidate>
+    {% include "parc/_erreurs.html" %}
+    <div class="champs">
+      {% include "parc/_champ.html" with champ=form.date_debut %}{% include "parc/_champ.html" with champ=form.date_fin %}
+    </div>
+    <div class="actions" style="margin:.7rem 0 1.2rem">
+      <span class="petit doux">Raccourcis :</span>
+      {% for libelle, d1, d2 in raccourcis %}<button type="button" class="btn btn-petit" onclick="document.getElementById('id_date_debut').value='{{ d1 }}';document.getElementById('id_date_fin').value='{{ d2 }}'">{{ libelle }}</button>{% endfor %}
+    </div>
+    <div class="champs">
+      {% include "parc/_champ.html" with champ=form.feuilles %}
+      {% include "parc/_champ.html" with champ=form.engins %}
+      {% include "parc/_champ.html" with champ=form.client %}
+    </div>
+    <p class="petit doux">Une location est incluse dès qu'elle couvre au moins un jour de la période. Le chiffre d'affaires de la synthèse est calculé au prorata des jours loués dans la période. Maintenez Ctrl pour choisir plusieurs engins.</p>
+    <div class="boutons-form"><button type="submit" class="btn btn-primaire">Télécharger le fichier Excel</button></div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "parc/base.html" %}
+{% load parc_extras %}
+{% block titre %}Engins{% endblock %}
+{% block contenu %}
+<div class="entete-page">
+  <div><h1>Engins</h1><div class="sous-titre">Le parc complet, sans limite de nombre.</div></div>
+  <div class="actions">{% if perms.parc.add_engin %}<a href="{% url 'engin_creer' %}" class="btn btn-primaire">+ Nouvel engin</a>{% endif %}</div>
+</div>
+<form class="filtres" method="get">
+  <div class="recherche"><label>Recherche</label><input type="search" name="q" value="{{ q }}" placeholder="Code, marque, modèle, n° de série, emplacement…"></div>
+  <div><label>Catégorie</label><select name="categorie"><option value="">Toutes</option>{% for c in categories %}<option value="{{ c.pk }}" {% if request.GET.categorie == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.nom }}</option>{% endfor %}</select></div>
+  <div><label>Marque</label><select name="marque"><option value="">Toutes</option>{% for m in marques %}<option {% if request.GET.marque == m %}selected{% endif %}>{{ m }}</option>{% endfor %}</select></div>
+  <div><label>Statut</label><select name="statut"><option value="">En service</option>{% for v, l in statuts %}<option value="{{ v }}" {% if request.GET.statut == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div><label>&nbsp;</label><button class="btn" type="submit">Filtrer</button></div>
+</form>
+<div class="carte"><div class="tableau-conteneur">
+<table class="tableau">
+  <thead><tr><th>Code</th><th>Engin</th><th>Catégorie</th><th>N° de série</th><th class="num">Compteur</th><th>Emplacement</th><th>Statut</th><th class="num">Tarif / jour</th></tr></thead>
+  <tbody>
+  {% for e in page %}
+    <tr>
+      <td><a href="{{ e.get_absolute_url }}"><strong>{{ e.code }}</strong></a></td>
+      <td>{{ e.marque }} {{ e.modele }}{% if e.annee %} <span class="doux">({{ e.annee }})</span>{% endif %}</td>
+      <td>{{ e.categorie }}</td>
+      <td>{{ e.numero_serie|default:"—" }}</td>
+      <td class="num">{{ e.compteur_heures|heures }}</td>
+      <td>{{ e.emplacement|default:"—" }}</td>
+      <td>{% badge e.statut e.get_statut_display %}</td>
+      <td class="num">{{ e.tarif_jour|fcfa }}</td>
+    </tr>
+  {% empty %}<tr><td colspan="8" class="vide">Aucun engin. {% if perms.parc.add_engin %}<a href="{% url 'engin_creer' %}">Ajouter le premier engin</a>{% endif %}</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% include "parc/_pagination.html" %}
+</div>
+{% endblock %}
