@@ -864,7 +864,7 @@ def client_liste(request):
     clients = Client.objects.annotate(
         nb_locations=Count("locations", distinct=True),
         nb_en_cours=Count("locations", filter=Q(locations__statut=Location.Statut.EN_COURS), distinct=True),
-    )
+    .order_by("nom")
     q = request.GET.get("q", "").strip()
     if q:
         clients = clients.filter(
@@ -1051,7 +1051,11 @@ def exports(request):
             d = form.cleaned_data
             fichier_xlsx = generer_classeur(d["date_debut"], d["date_fin"], d["feuilles"], d["engins"], d["client"])
             nom = f"export-parc_{d['date_debut']:%Y-%m-%d}_au_{d['date_fin']:%Y-%m-%d}.xlsx"
-            return FileResponse(fichier_xlsx, as_attachment=True, filename=nom)
+            return FileResponse(
+                fichier_xlsx, as_attachment=True, filename=nom,
+                # Indiqué explicitement : Windows ne connaît pas toujours le type .xlsx.
+                content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            )
     else:
         form = ExportForm(initial={"date_debut": debut_du_mois(jour), "date_fin": jour})
     raccourcis = []
@@ -1155,4 +1159,4 @@ def sauvegarde_telecharger(request):
     if not request.user.is_superuser:
         raise PermissionDenied
     chemin = creer_sauvegarde()
-    return FileResponse(open(chemin, "rb"), as_attachment=True, filename=chemin.name)
+    return FileResponse(open(chemin, "rb"), as_attachment=True, filename=chemin.name, content_type="application/zip")
