@@ -1,0 +1,42 @@
+{% extends "parc/base.html" %}
+{% load parc_extras %}
+{% block titre %}{{ client.nom }}{% endblock %}
+{% block contenu %}
+<div class="entete-page">
+  <div><h1>{{ client.nom }}</h1><div class="sous-titre">{{ client.get_type_display }}{% if client.ville %} · {{ client.ville }}{% endif %}</div></div>
+  <div class="actions">
+    {% if perms.parc.add_location %}<a class="btn btn-primaire" href="{% url 'location_creer' %}?client={{ client.pk }}">+ Nouvelle location</a>{% endif %}
+    {% if perms.parc.change_client %}<a class="btn" href="{% url 'client_modifier' client.pk %}">Modifier</a>{% endif %}
+  </div>
+</div>
+<div class="kpis">
+  <div class="kpi"><div class="libelle">Total facturé (TTC)</div><div class="valeur" title="{{ total_ttc|fcfa }}">{{ total_ttc|fcfa_court }}</div></div>
+  <div class="kpi"><div class="libelle">Payé</div><div class="valeur" title="{{ total_paye|fcfa }}">{{ total_paye|fcfa_court }}</div></div>
+  <div class="kpi {% if reste %}attention{% else %}ok{% endif %}"><div class="libelle">Reste à payer</div><div class="valeur" title="{{ reste|fcfa }}">{{ reste|fcfa_court }}</div></div>
+</div>
+<div class="grille g2">
+  <div class="carte"><h2>Coordonnées</h2>
+    <dl class="infos">
+      <dt>Contact</dt><dd>{{ client.contact|default:"—" }}</dd>
+      <dt>Téléphone</dt><dd>{{ client.telephone|default:"—" }}{% if client.telephone2 %} · {{ client.telephone2 }}{% endif %}</dd>
+      <dt>E-mail</dt><dd>{{ client.email|default:"—" }}</dd>
+      <dt>Adresse</dt><dd>{{ client.adresse|linebreaksbr|default:"—" }}</dd>
+      <dt>NCC / RCCM</dt><dd>{{ client.ncc|default:"—" }} / {{ client.rccm|default:"—" }}</dd>
+    </dl>
+    {% if client.notes %}<p class="mt">{{ client.notes|linebreaksbr }}</p>{% endif %}
+  </div>
+  <div class="carte"><div class="entete-carte"><h2>Chantiers</h2>{% if perms.parc.add_chantier %}<a class="btn btn-petit btn-primaire" href="{% url 'chantier_creer' %}?client={{ client.pk }}">+ Chantier</a>{% endif %}</div>
+    <table class="tableau"><tbody>{% for ch in chantiers %}
+      <tr><td><strong>{{ ch.nom }}</strong>{% if not ch.actif %} <span class="badge">terminé</span>{% endif %}<div class="petit doux">{{ ch.adresse }} {{ ch.ville }}</div></td><td>{{ ch.responsable }}<div class="petit doux">{{ ch.telephone }}</div></td>
+      <td class="droite">{% if perms.parc.change_chantier %}<a class="btn btn-petit" href="{% url 'chantier_modifier' ch.pk %}">Modifier</a>{% endif %}</td></tr>
+    {% empty %}<tr><td class="vide">Aucun chantier.</td></tr>{% endfor %}</tbody></table>
+  </div>
+</div>
+<div class="carte mt"><h2>Locations</h2><div class="tableau-conteneur"><table class="tableau">
+  <thead><tr><th>N°</th><th>Engin</th><th>Chantier</th><th>Période</th><th>Statut</th><th class="num">Total TTC</th><th class="num">Reste</th></tr></thead>
+  <tbody>{% for l in locations %}
+    <tr><td><a href="{{ l.get_absolute_url }}">{{ l.numero }}</a></td><td>{{ l.engin.code }}</td><td>{{ l.chantier|default:"—" }}</td><td class="nowrap">{{ l.date_debut|date:"d/m/Y" }} → {{ l.date_fin|date:"d/m/Y" }}</td><td>{% badge l.statut l.get_statut_display %}</td><td class="num">{{ l.montant_ttc|fcfa }}</td><td class="num">{{ l.reste_a_payer|fcfa }}</td></tr>
+  {% empty %}<tr><td colspan="7" class="vide">Aucune location.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% if perms.parc.delete_client %}<p class="mt petit"><a href="{% url 'client_supprimer' client.pk %}" style="color:var(--rouge)">Supprimer ce client</a></p>{% endif %}
+{% endblock %}

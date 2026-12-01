@@ -1,0 +1,11 @@
+{% extends "parc/base.html" %}
+{% block titre %}Confirmer la suppression{% endblock %}
+{% block contenu %}
+<div class="carte" style="max-width:600px">
+  <h1 style="margin-bottom:.6rem">Supprimer « {{ objet }} » ?</h1>
+  <p>Cette action est définitive.{% if description %} {{ description }}{% endif %}</p>
+  <form method="post">{% csrf_token %}
+    <div class="boutons-form"><button type="submit" class="btn btn-danger-plein">Oui, supprimer</button><a href="{{ retour }}" class="btn">Annuler</a></div>
+  </form>
+</div>
+{% endblock %}

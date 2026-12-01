@@ -1,0 +1,26 @@
+{% extends "parc/base.html" %}
+{% block titre %}{{ titre }}{% endblock %}
+{% block contenu %}
+<div class="entete-page"><div><h1>{{ titre }}</h1><div class="sous-titre">Le logiciel refuse automatiquement un engin déjà réservé ou loué sur la même période.</div></div></div>
+<form method="post" novalidate>{% csrf_token %}
+  {% include "parc/_erreurs.html" %}
+  <fieldset><legend>Client et engin</legend><div class="champs">
+    {% include "parc/_champ.html" with champ=form.client %}{% include "parc/_champ.html" with champ=form.chantier %}
+    {% include "parc/_champ.html" with champ=form.engin %}<div></div>
+    {% include "parc/_champ.html" with champ=form.date_debut %}{% include "parc/_champ.html" with champ=form.date_fin_prevue %}
+    {% if form.date_retour %}{% include "parc/_champ.html" with champ=form.date_retour %}{% endif %}
+  </div>
+  <p class="petit doux">Client ou chantier absent de la liste ? <a href="{% url 'client_creer' %}" target="_blank">Créer un client</a> · <a href="{% url 'chantier_creer' %}" target="_blank">Créer un chantier</a> (puis rechargez cette page).</p>
+  </fieldset>
+  <fieldset><legend>Tarif (montants HT en FCFA)</legend><div class="champs">
+    {% include "parc/_champ.html" with champ=form.mode_tarif %}{% include "parc/_champ.html" with champ=form.prix_unitaire %}
+    {% include "parc/_champ.html" with champ=form.avec_chauffeur %}{% include "parc/_champ.html" with champ=form.chauffeur %}
+    {% include "parc/_champ.html" with champ=form.frais_chauffeur_jour %}{% include "parc/_champ.html" with champ=form.frais_transport %}
+    {% include "parc/_champ.html" with champ=form.remise %}{% include "parc/_champ.html" with champ=form.caution %}
+    {% include "parc/_champ.html" with champ=form.soumis_tva %}{% include "parc/_champ.html" with champ=form.taux_tva %}
+    {% include "parc/_champ.html" with champ=form.montant_paye %}
+    {% include "parc/_champ.html" with champ=form.notes %}
+  </div></fieldset>
+  <div class="boutons-form"><button type="submit" class="btn btn-primaire">Enregistrer</button><a href="{{ retour }}" class="btn">Annuler</a></div>
+</form>
+{% endblock %}

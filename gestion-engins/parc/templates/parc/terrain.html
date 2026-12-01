@@ -1,0 +1,39 @@
+{% extends "parc/base.html" %}
+{% load parc_extras %}
+{% block titre %}Terrain{% endblock %}
+{% block contenu %}
+{% if engin %}
+<div class="terrain">
+  <a href="{% url 'terrain' %}" class="petit">← Changer d'engin</a>
+  <h1 style="margin:.4rem 0 .2rem">{{ engin.code }} · {{ engin.marque }} {{ engin.modele }}</h1>
+  <div>{% badge engin.statut engin.get_statut_display %} <span class="doux">Compteur : <strong>{{ engin.compteur_heures|heures }}</strong></span></div>
+  {% if location_en_cours %}<div class="encart mt">Chantier : <strong>{{ location_en_cours.chantier|default:location_en_cours.client }}</strong>{% if perms.parc.view_location %} – {{ location_en_cours.client }}{% endif %}<br><span class="petit">Retour prévu le {{ location_en_cours.date_fin_prevue|date:"d/m/Y" }}</span></div>{% endif %}
+
+  <div class="gros-boutons">
+    {% if perms.parc.add_releveheures %}<a class="gros-bouton" href="{% url 'releve_ajouter' engin.pk %}?retour=terrain"><span class="ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg></span>Relever le compteur</a>{% endif %}
+    {% if perms.parc.add_intervention %}<a class="gros-bouton rouge" href="{% url 'terrain_panne' %}?engin={{ engin.pk }}"><span class="ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/></svg></span>Signaler une panne</a>{% endif %}
+    {% if perms.parc.add_document %}<a class="gros-bouton" href="{% url 'terrain_photo' %}?engin={{ engin.pk }}"><span class="ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span>Prendre une photo</a>{% endif %}
+    {% if perms.parc.add_carburant %}<a class="gros-bouton" href="{% url 'carburant_creer' %}?engin={{ engin.pk }}&retour=terrain"><span class="ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 22V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v17M3 22h12M6 8h6M15 10h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3"/></svg></span>Plein de carburant</a>{% endif %}
+  </div>
+
+  {% if interventions %}<div class="carte mt"><h2>Interventions ouvertes</h2>
+    {% for i in interventions %}<div class="ligne-terrain">{% badge i.statut i.get_statut_display %} {{ i.titre }} <span class="doux petit">{{ i.date_prevue|date:"d/m" }}</span></div>{% endfor %}
+  </div>{% endif %}
+  {% if plans %}<div class="carte mt"><h2>Entretiens à prévoir</h2>
+    {% for p in plans %}<div class="ligne-terrain">{{ p.libelle }}<div>{% include "parc/_echeance.html" %}</div></div>{% endfor %}
+  </div>{% endif %}
+  <p class="mt"><a href="{{ engin.get_absolute_url }}">Voir la fiche complète de l'engin →</a></p>
+</div>
+{% else %}
+<div class="terrain">
+  <h1>Terrain</h1>
+  <p class="doux" style="margin-top:.2rem">Choisissez l'engin.</p>
+  <form method="get" class="mb0"><input type="search" name="q" value="{{ q }}" placeholder="Code, marque, modèle, n° de série…" autofocus style="font-size:1.05rem;padding:.7rem"></form>
+  <div class="liste-terrain">
+    {% for e in engins %}
+    <a href="?engin={{ e.pk }}"><span class="point point-{{ e.statut }}"></span><strong>{{ e.code }}</strong> <span class="doux">{{ e.marque }} {{ e.modele }}</span><span class="fleche">›</span></a>
+    {% empty %}<p class="doux">Aucun engin trouvé.</p>{% endfor %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

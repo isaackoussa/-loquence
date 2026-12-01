@@ -1,0 +1,19 @@
+{% extends "parc/base.html" %}
+{% load static %}
+{% block titre %}{{ titre }}{% endblock %}
+{% block contenu %}
+<div class="entete-page"><div><h1>{{ titre }}</h1>{% if sous_titre %}<div class="sous-titre">{{ sous_titre }}</div>{% endif %}</div></div>
+<div class="carte" style="max-width:900px">
+  <form method="post" {% if multipart %}enctype="multipart/form-data"{% endif %} novalidate>
+    {% csrf_token %}
+    {% include "parc/_erreurs.html" %}
+    {% for h in form.hidden_fields %}{{ h }}{% endfor %}
+    <div class="champs">{% for champ in form.visible_fields %}{% include "parc/_champ.html" %}{% endfor %}</div>
+    <div class="boutons-form">
+      <button type="submit" class="btn btn-primaire">Enregistrer</button>
+      <a href="{{ retour }}" class="btn">Annuler</a>
+    </div>
+  </form>
+</div>
+{% if multipart %}<script src="{% static 'parc/photos.js' %}"></script>{% endif %}
+{% endblock %}

@@ -1,0 +1,70 @@
+{% extends "parc/base.html" %}
+{% load parc_extras %}
+{% block titre %}{{ i.numero }}{% endblock %}
+{% block contenu %}
+<div class="entete-page">
+  <div>
+    <h1>{{ i.numero }} · {{ i.titre }} {% badge i.statut i.get_statut_display %}</h1>
+    <div class="sous-titre">{{ i.get_type_display }} · <a href="{{ i.engin.get_absolute_url }}">{{ i.engin }}</a></div>
+  </div>
+  <div class="actions">
+    {% if perms.parc.change_intervention %}
+      {% if i.statut == 'planifiee' %}<form method="post" action="{% url 'intervention_demarrer' i.pk %}">{% csrf_token %}<button class="btn btn-accent" type="submit">Démarrer</button></form>{% endif %}
+      {% if i.statut == 'planifiee' or i.statut == 'en_cours' %}<a class="btn btn-succes" href="{% url 'intervention_terminer' i.pk %}">Terminer</a>{% endif %}
+      <a class="btn" href="{% url 'intervention_modifier' i.pk %}">Modifier / pièces</a>
+    {% endif %}
+    <a class="btn" href="{% url 'intervention_imprimer' i.pk %}" target="_blank">Imprimer la fiche</a>
+  </div>
+</div>
+{% if i.en_retard %}<div class="encart alerte">Cette intervention était prévue le {{ i.date_prevue|date:"d/m/Y" }} et n'a pas encore démarré.</div>{% endif %}
+<div class="grille g2">
+  <div class="carte">
+    <h2>Informations</h2>
+    <dl class="infos">
+      <dt>Engin</dt><dd><a href="{{ i.engin.get_absolute_url }}">{{ i.engin }}</a></dd>
+      <dt>Type</dt><dd>{{ i.get_type_display }}</dd>
+      <dt>Date prévue</dt><dd>{{ i.date_prevue|date:"d/m/Y" }}</dd>
+      <dt>Début</dt><dd>{{ i.date_debut|date:"d/m/Y"|default:"—" }}</dd>
+      <dt>Fin</dt><dd>{{ i.date_fin|date:"d/m/Y"|default:"—" }}</dd>
+      <dt>Compteur</dt><dd>{{ i.compteur_heures|heures }}</dd>
+      <dt>Immobilisation</dt><dd>{% if i.immobilise %}Oui{% if i.jours_immobilisation %} · {{ i.jours_immobilisation }} jour{{ i.jours_immobilisation|pluralize }}{% endif %}{% else %}Non{% endif %}</dd>
+      <dt>Lieu</dt><dd>{{ i.lieu|default:"—" }}</dd>
+      <dt>Intervenant</dt><dd>{{ i.intervenant|default:"—" }}{% if i.externe %} (prestataire externe){% endif %}</dd>
+      {% if i.location %}<dt>Pendant la location</dt><dd><a href="{{ i.location.get_absolute_url }}">{{ i.location.numero }}</a> – {{ i.location.client }}</dd>{% endif %}
+      <dt>Créée par</dt><dd>{{ i.cree_par|default:"—" }} le {{ i.cree_le|date:"d/m/Y" }}</dd>
+    </dl>
+    {% if i.plans.all %}<h3 class="mt">Opérations du plan d'entretien couvertes</h3><ul>{% for p in i.plans.all %}<li>{{ p.libelle }} ({{ p.periodicite }})</li>{% endfor %}</ul>{% endif %}
+  </div>
+  <div class="carte">
+    <h2>Coûts</h2>
+    <table class="montants" style="width:100%">
+      <tr><td>Pièces</td><td>{{ i.cout_pieces|fcfa }}</td></tr>
+      <tr><td>Main-d'œuvre</td><td>{{ i.cout_main_oeuvre|fcfa }}</td></tr>
+      <tr><td>Prestataire externe</td><td>{{ i.cout_prestataire|fcfa }}</td></tr>
+      <tr><td>Autres frais</td><td>{{ i.autres_frais|fcfa }}</td></tr>
+      <tr class="total"><td>Total</td><td>{{ i.cout_total|fcfa }}</td></tr>
+    </table>
+  </div>
+</div>
+<div class="grille g2 mt">
+  <div class="carte"><h2>Constat / travaux demandés</h2>{{ i.description|linebreaksbr|default:"<span class='doux'>—</span>" }}</div>
+  <div class="carte"><h2>Travaux réalisés</h2>{{ i.travaux|linebreaksbr|default:"<span class='doux'>—</span>" }}</div>
+</div>
+<div class="carte mt">
+  <h2>Pièces utilisées</h2>
+  <div class="tableau-conteneur"><table class="tableau">
+    <thead><tr><th>Référence</th><th>Désignation</th><th class="num">Qté</th><th class="num">Prix unitaire</th><th class="num">Montant</th></tr></thead>
+    <tbody>{% for p in i.pieces.all %}<tr><td>{{ p.reference|default:"—" }}</td><td>{{ p.designation }}</td><td class="num">{{ p.quantite|nombre:2 }}</td><td class="num">{{ p.prix_unitaire|fcfa }}</td><td class="num">{{ p.montant|fcfa }}</td></tr>
+    {% empty %}<tr><td colspan="5" class="vide">Aucune pièce. Utilisez « Modifier / pièces » pour en ajouter.</td></tr>{% endfor %}</tbody>
+    {% if i.pieces.all %}<tfoot><tr><td colspan="4">Total pièces</td><td class="num">{{ i.cout_pieces|fcfa }}</td></tr></tfoot>{% endif %}
+  </table></div>
+</div>
+<div class="carte mt">
+  <div class="entete-carte"><h2>Photos et documents</h2>{% if perms.parc.add_document %}<a class="btn btn-petit btn-primaire" href="{% url 'document_ajouter' 'intervention' i.pk %}">+ Ajouter</a>{% endif %}</div>
+  {% include "parc/_documents.html" %}
+</div>
+<div class="actions mt">
+  {% if perms.parc.change_intervention and i.statut != 'terminee' and i.statut != 'annulee' %}<form method="post" action="{% url 'intervention_annuler' i.pk %}" onsubmit="return confirm('Annuler cette intervention ?')">{% csrf_token %}<button class="btn btn-petit" type="submit">Annuler l'intervention</button></form>{% endif %}
+  {% if perms.parc.delete_intervention %}<a class="btn btn-petit btn-danger" href="{% url 'intervention_supprimer' i.pk %}">Supprimer</a>{% endif %}
+</div>
+{% endblock %}

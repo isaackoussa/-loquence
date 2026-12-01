@@ -1,0 +1,68 @@
+# Construit la version portable Windows (clé USB) du logiciel de gestion du parc,
+# la teste sur un vrai Windows en n'utilisant que le Python embarqué, puis la
+# publie comme fichier téléchargeable (onglet « Actions » > dernière exécution).
+name: Version portable Windows
+
+on:
+  push:
+    paths:
+      - "gestion-engins/**"
+      - ".github/workflows/version-portable.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  construire:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: gestion-engins
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Construire le dossier portable
+        run: python outils/construire_portable.py --sortie dist
+
+      - name: Tester avec le Python embarqué uniquement
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $env:GESTION_ENGINS_DONNEES = "$PWD\dist\donnees-test"
+          $py = "$PWD\dist\GestionParc\python\python.exe"
+          Set-Location dist\GestionParc\programme
+          & $py -c "import sys, django, sqlite3, zoneinfo; print(sys.version); print(django.__file__); print('SQLite', sqlite3.sqlite_version); zoneinfo.ZoneInfo('Africa/Abidjan')"
+          if ($LASTEXITCODE) { exit 1 }
+          & $py manage.py check --deploy --fail-level ERROR
+          if ($LASTEXITCODE) { exit 1 }
+          & $py manage.py test parc
+          if ($LASTEXITCODE) { exit 1 }
+          & $py manage.py migrate -v0
+          & $py manage.py donnees_demo
+          $serveur = Start-Process -FilePath $py -ArgumentList "manage.py","serveur","--port","8000" -PassThru -NoNewWindow
+          $ok = $false
+          foreach ($i in 1..30) {
+            Start-Sleep -Seconds 2
+            try { $r = Invoke-WebRequest "http://127.0.0.1:8000/connexion/" -UseBasicParsing; if ($r.StatusCode -eq 200) { $ok = $true; break } } catch {}
+          }
+          Stop-Process -Id $serveur.Id -Force
+          if (-not $ok) { Write-Error "Le serveur n'a pas répondu"; exit 1 }
+          Write-Output "Le serveur portable répond correctement."
+
+      - name: Retirer les données de test du dossier livré
+        shell: pwsh
+        run: |
+          Remove-Item -Recurse -Force dist\GestionParc\programme\staticfiles -ErrorAction SilentlyContinue
+          Get-ChildItem dist\GestionParc -Recurse -Directory -Filter __pycache__ | Remove-Item -Recurse -Force
+
+      - name: Publier le fichier téléchargeable
+        uses: actions/upload-artifact@v4
+        with:
+          name: GestionParc-portable-windows
+          path: gestion-engins/dist/GestionParc
+          retention-days: 90

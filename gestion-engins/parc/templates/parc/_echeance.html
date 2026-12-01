@@ -1,0 +1,3 @@
+{% load parc_extras %}{% badge p.etat_calcule p.etat_libelle %}
+{% if p.heures_restantes is not None %}<div class="petit doux">{% if p.heures_restantes <= 0 %}dépassé de {{ p.heures_restantes|stringformat:"s"|cut:"-"|heures }}{% else %}dans {{ p.heures_restantes|heures }}{% endif %} (à {{ p.prochaine_heures|heures }})</div>{% endif %}
+{% if p.jours_restants is not None %}<div class="petit doux">{% if p.jours_restants < 0 %}en retard de {{ p.jours_restants|stringformat:"d"|cut:"-" }} j{% else %}dans {{ p.jours_restants }} j{% endif %} ({{ p.prochaine_date|date:"d/m/Y" }})</div>{% endif %}

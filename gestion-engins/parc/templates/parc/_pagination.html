@@ -1,0 +1,8 @@
+{% load parc_extras %}
+{% if page.paginator.num_pages > 1 %}
+<div class="pagination">
+  {% if page.has_previous %}<a class="btn btn-petit" href="{% url_page page.previous_page_number %}">← Précédent</a>{% endif %}
+  <span class="doux">Page {{ page.number }} / {{ page.paginator.num_pages }} · {{ page.paginator.count }} éléments</span>
+  {% if page.has_next %}<a class="btn btn-petit" href="{% url_page page.next_page_number %}">Suivant →</a>{% endif %}
+</div>
+{% else %}<div class="pagination doux">{{ page.paginator.count }} élément{{ page.paginator.count|pluralize }}</div>{% endif %}

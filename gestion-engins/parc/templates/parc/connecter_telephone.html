@@ -1,0 +1,27 @@
+{% extends "parc/base.html" %}
+{% block titre %}Connecter un téléphone{% endblock %}
+{% block contenu %}
+<div class="entete-page"><div><h1>Connecter un téléphone ou une tablette</h1>
+<div class="sous-titre">Toutes les informations saisies sur les téléphones sont enregistrées sur le PC serveur.</div></div></div>
+<div class="grille g2">
+  <div class="carte">
+    <h2>1. Se connecter au même réseau</h2>
+    <p>Le téléphone doit être connecté au <strong>Wi-Fi du bureau</strong>, c'est-à-dire au même réseau que ce PC serveur. Les données mobiles (4G) ne suffisent pas.</p>
+    <h2 class="mt">2. Scanner le QR code</h2>
+    <p>Ouvrez l'appareil photo du téléphone et visez le code : le logiciel s'ouvre directement en <strong>mode terrain</strong>.</p>
+    <h2 class="mt">3. Ajouter l'icône à l'écran d'accueil</h2>
+    <p><strong>Android (Chrome)</strong> : menu ⋮ → « Ajouter à l'écran d'accueil ».<br>
+    <strong>iPhone (Safari)</strong> : bouton Partager → « Sur l'écran d'accueil ».</p>
+    <p class="petit doux">Chaque personne se connecte avec son propre identifiant. Pour les chauffeurs et opérateurs, utilisez le rôle « Terrain (chauffeurs) » : ils peuvent relever les compteurs, signaler des pannes, prendre des photos et saisir le carburant, sans voir les prix ni les clients.</p>
+  </div>
+  <div class="carte" style="text-align:center">
+    {% for a in adresses %}
+      <div class="qr">{{ a.qr }}</div>
+      <p><strong style="font-size:1.1rem">{{ a.url }}</strong></p>
+    {% empty %}
+      <p class="encart attention">Aucune adresse réseau détectée : ce PC n'est relié à aucun réseau. Branchez-le au routeur ou au Wi-Fi du bureau puis rechargez cette page.</p>
+    {% endfor %}
+    {% if adresses|length > 1 %}<p class="petit doux">Plusieurs réseaux détectés : utilisez le code du réseau Wi-Fi du bureau.</p>{% endif %}
+  </div>
+</div>
+{% endblock %}

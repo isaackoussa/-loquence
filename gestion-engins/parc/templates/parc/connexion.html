@@ -1,0 +1,16 @@
+{% load static %}<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connexion · Gestion du parc</title><script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t;}catch(e){}</script><link rel="stylesheet" href="{% static 'parc/style.css' %}">
+<link rel="icon" href="{% static 'parc/icone.svg' %}" type="image/svg+xml"></head>
+<body><div class="connexion"><div class="carte">
+  <span class="logo-marque"><svg viewBox="0 0 32 32"><path d="M3 22h15v-6h-6l-2-5H6v11z" fill="#17191d"/><circle cx="8" cy="24" r="2.6" fill="#17191d"/><circle cx="15" cy="24" r="2.6" fill="#17191d"/><path d="M18 17l5-9 5 3-3 5" stroke="#17191d" stroke-width="2.6" fill="none" stroke-linejoin="round"/></svg></span>
+  <h1>Gestion du parc d'engins</h1>
+  <p class="doux" style="margin-top:0">Connectez-vous pour continuer.</p>
+  {% if form.errors %}<div class="erreurs-globales">Identifiant ou mot de passe incorrect.</div>{% endif %}
+  <form method="post" novalidate>{% csrf_token %}
+    <div class="champ" style="margin-bottom:.9rem"><label class="libelle" for="id_username">Identifiant</label>{{ form.username }}</div>
+    <div class="champ" style="margin-bottom:1.2rem"><label class="libelle" for="id_password">Mot de passe</label>{{ form.password }}</div>
+    <input type="hidden" name="next" value="{{ next }}">
+    <button type="submit" class="btn btn-primaire" style="width:100%;justify-content:center">Se connecter</button>
+  </form>
+</div></div></body></html>

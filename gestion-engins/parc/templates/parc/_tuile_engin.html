@@ -1,0 +1,14 @@
+{% load parc_extras %}<a class="tuile tuile-{{ e.statut }}" href="{{ e.get_absolute_url }}" data-statut="{{ e.statut }}">
+  <div class="tuile-haut"><span class="tuile-code">{{ e.code }}</span>
+    {% if e.alerte %}<span class="pastille-entretien {{ e.alerte.etat_calcule }}" title="Entretien : {{ e.alerte.libelle }} ({{ e.alerte.etat_libelle|lower }})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z"/></svg></span>{% endif %}
+  </div>
+  <div class="tuile-modele">{{ e.marque }} {{ e.modele }}</div>
+  <div class="tuile-etat">
+    {% if e.immobilisation %}<strong>{{ e.immobilisation.titre }}</strong><br><span class="doux">depuis le {{ e.immobilisation.date_debut|date:"d/m" }}</span>
+    {% elif e.loc %}{% if perms.parc.view_location %}{{ e.loc.chantier.nom|default:e.loc.client }}{% else %}{{ e.loc.chantier.nom|default:"Sur chantier" }}{% endif %}<br>
+      {% if e.loc.en_retard %}<span class="retard">Retour en retard ({{ e.loc.date_fin_prevue|date:"d/m" }})</span>{% else %}<span class="doux">Retour le {{ e.loc.date_fin_prevue|date:"d/m" }}</span>{% endif %}
+    {% elif e.statut == 'hors_service' %}<span class="doux">Hors service</span>
+    {% else %}<span class="doux">{{ e.emplacement|default:"Au dépôt" }}</span>{% endif %}
+  </div>
+  <div class="tuile-pied"><span class="statut">{{ e.get_statut_display }}</span><span class="compteur">{{ e.compteur_heures|heures }}</span></div>
+</a>
