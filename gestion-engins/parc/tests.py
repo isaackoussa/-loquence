@@ -278,3 +278,61 @@ class VuesTests(Base):
         self.assertEqual(i.cout_total, 115_000)
         self.engin.refresh_from_db()
         self.assertEqual(self.engin.statut, Engin.Statut.EN_ENTRETIEN)
+
+
+class TerrainTests(Base):
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        cls.chauffeur = User.objects.create_user("chauffeur", password="motdepasse-123")
+        cls.chauffeur.groups.add(Group.objects.get(name="Terrain (chauffeurs)"))
+
+    def setUp(self):
+        import tempfile
+        from django.test import override_settings
+
+        self._media = override_settings(MEDIA_ROOT=tempfile.mkdtemp())
+        self._media.enable()
+        self.addCleanup(self._media.disable)
+
+    def test_role_terrain_sans_acces_aux_chiffres(self):
+        self.client.force_login(self.chauffeur)
+        self.assertRedirects(self.client.get(reverse("tableau_de_bord")), reverse("terrain"))
+        for nom in ("location_liste", "client_liste", "exports", "location_creer"):
+            self.assertEqual(self.client.get(reverse(nom)).status_code, 403, nom)
+        r = self.client.get(reverse("engin_detail", args=[self.engin.pk]))
+        self.assertNotContains(r, "Tarifs de location")
+        self.assertEqual(self.client.get(reverse("terrain") + f"?engin={self.engin.pk}").status_code, 200)
+        self.assertEqual(self.client.get(reverse("terrain") + "?q=TEST").status_code, 200)
+
+    def test_signaler_une_panne_avec_photo(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        self.client.force_login(self.chauffeur)
+        photo = SimpleUploadedFile("panne.jpg", b"\xff\xd8\xff\xe0fausse-image", content_type="image/jpeg")
+        r = self.client.post(reverse("terrain_panne"), {
+            "engin": self.engin.pk, "titre": "Fuite vérin", "immobilise": "on", "compteur_heures": "1012", "photo": photo,
+        })
+        self.assertRedirects(r, reverse("terrain") + f"?engin={self.engin.pk}")
+        i = Intervention.objects.get()
+        self.assertEqual((i.type, i.statut), (Intervention.Type.PANNE, Intervention.Statut.EN_COURS))
+        self.assertEqual(i.documents.count(), 1)
+        self.engin.refresh_from_db()
+        self.assertEqual(self.engin.statut, Engin.Statut.EN_PANNE)
+        self.assertEqual(self.engin.compteur_heures, Decimal("1012"))
+
+    def test_photo_rattachee_a_la_location_en_cours(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        loc = self.location(self.jour, self.jour + timedelta(days=3), heures_depart=Decimal("1000"))
+        services.demarrer_location(loc)
+        self.client.force_login(self.chauffeur)
+        photo = SimpleUploadedFile("godet.jpg", b"\xff\xd8\xff\xe0x", content_type="image/jpeg")
+        self.client.post(reverse("terrain_photo"), {"engin": self.engin.pk, "type": "etat_des_lieux", "photo": photo})
+        self.assertEqual(loc.documents.count(), 1)
+
+    def test_page_qr_code(self):
+        self.client.force_login(self.chauffeur)
+        r = self.client.get(reverse("connecter_telephone"), HTTP_HOST="192.168.1.20:8000")
+        self.assertContains(r, "http://192.168.1.20:8000/terrain/")
+        self.assertContains(r, "<svg")

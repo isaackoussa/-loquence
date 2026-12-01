@@ -25,7 +25,8 @@ des documents, avec **exports Excel** sur la période de votre choix.
 | **Carburant** | Pleins par engin, coût, consommation, carburant à refacturer au client. |
 | **Clients et chantiers** | Coordonnées, NCC/RCCM, chantiers, historique et impayés. |
 | **Exports Excel** | Choix de la période (raccourcis : mois en cours, mois dernier, trimestre, année…) et des informations : synthèse par engin (utilisation, CA, coûts, marge), locations, entretiens, pièces, carburant, relevés, échéancier, engins, clients. |
-| **Utilisateurs et droits** | Rôles : Gestionnaire (tout), Commercial (locations), Atelier (entretien), Consultation (lecture seule). |
+| **Téléphones (mode terrain)** | Connexion par QR code, icône sur l'écran d'accueil, relevé de compteur, panne avec photo, photos d'état des lieux, carburant. |
+| **Utilisateurs et droits** | Rôles : Gestionnaire (tout), Commercial (locations), Atelier (entretien), Terrain (chauffeurs), Consultation (lecture seule). |
 | **Sauvegardes** | Automatique à chaque démarrage (30 dernières gardées) + bouton « Télécharger une sauvegarde ». |
 
 ---
@@ -86,6 +87,33 @@ Ajoutez-la en favori ou créez un raccourci sur le bureau. Sur téléphone, « A
 - **Onduleur** : les coupures de courant sont le principal risque pour un serveur local ; un petit onduleur
   protège le PC et la base de données.
 - **Mise en veille** : désactivez la mise en veille du PC serveur (Paramètres → Alimentation).
+
+---
+
+## Réseau du bureau et téléphones
+
+Le PC serveur garde **toutes les données**. Ordinateurs, tablettes et téléphones ne font qu'afficher le logiciel :
+ce qui est saisi sur un téléphone (photo, panne, compteur, carburant) est enregistré immédiatement sur le PC.
+
+**Le réseau** : il suffit d'un **routeur Wi-Fi** (une box Internet ou un simple routeur, même sans abonnement
+Internet). Branchez le PC serveur au routeur, de préférence par câble, et connectez les téléphones à ce Wi-Fi.
+Réservez une adresse IP fixe au PC serveur dans les réglages du routeur.
+
+**Connecter un téléphone** : menu **Connecter un téléphone** du logiciel → scannez le QR code avec l'appareil
+photo du téléphone → ajoutez l'icône à l'écran d'accueil (Android : menu ⋮ → « Ajouter à l'écran d'accueil » ;
+iPhone : Partager → « Sur l'écran d'accueil »).
+
+**Mode terrain** : un écran simplifié pour le téléphone. On choisit l'engin, puis on relève le compteur, on
+signale une panne (avec photo), on prend des photos (état des lieux) ou on saisit un plein de carburant. Les
+photos sont réduites automatiquement avant l'envoi. Les pannes apparaissent tout de suite à l'atelier et sur le
+tableau de bord.
+
+**Rôle « Terrain (chauffeurs) »** : pour les chauffeurs et opérateurs. Ils n'ont accès qu'au mode terrain et aux
+fiches des engins, sans les clients, les locations ni les prix.
+
+**Limite** : les téléphones doivent être sur le réseau du bureau. Un chantier éloigné, sans accès à ce réseau,
+ne peut pas se connecter au serveur local. Il faudrait alors un accès à distance sécurisé (VPN) ou un
+hébergement en ligne.
 
 ---
 

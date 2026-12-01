@@ -31,7 +31,9 @@ from .forms import (
     LocationForm,
     LocationRetourForm,
     ModeleEntretienForm,
+    PanneRapideForm,
     ParametresForm,
+    PhotoRapideForm,
     PieceFormSet,
     PlanEntretienForm,
     ReleveForm,
@@ -53,6 +55,7 @@ from .models import (
     ReleveHeures,
     aujourdhui,
 )
+from .reseau import adresses_locales
 from .sauvegarde import creer_sauvegarde
 
 
@@ -115,6 +118,8 @@ def date_param(valeur, defaut):
 # --------------------------------------------------------------------------- #
 @login_required
 def tableau_de_bord(request):
+    if not request.user.has_perm("parc.view_location"):
+        return redirect("terrain")  # rôle « Terrain » : pas d'accès aux chiffres
     p = Parametres.charger()
     jour = aujourdhui()
     debut_mois = jour.replace(day=1)
@@ -444,6 +449,8 @@ def releve_ajouter(request, pk):
             form.cleaned_data["commentaire"], request.user,
         )
         messages.success(request, "Relevé enregistré.")
+        if request.GET.get("retour") == "terrain":
+            return redirect(f"{reverse('terrain')}?engin={engin.pk}")
         return redirect(f"{engin.get_absolute_url()}?onglet=heures")
     return formulaire(
         request, form, f"Relevé du compteur – {engin.code}", engin.get_absolute_url(),
@@ -703,7 +710,7 @@ def intervention_imprimer(request, pk):
 # --------------------------------------------------------------------------- #
 # Locations
 # --------------------------------------------------------------------------- #
-@login_required
+@permission("parc.view_location")
 def location_liste(request):
     locations = Location.objects.select_related("engin", "client", "chantier")
     q = request.GET.get("q", "").strip()
@@ -738,7 +745,7 @@ def location_liste(request):
     )
 
 
-@login_required
+@permission("parc.view_location")
 def location_detail(request, pk):
     location = get_object_or_404(
         Location.objects.select_related("engin", "client", "chantier", "cree_par"), pk=pk
@@ -850,7 +857,7 @@ def location_supprimer(request, pk):
     return confirmer_suppression(request, location, location.get_absolute_url(), reverse("location_liste"))
 
 
-@login_required
+@permission("parc.view_location")
 def location_imprimer(request, pk):
     location = get_object_or_404(Location.objects.select_related("engin", "client", "chantier"), pk=pk)
     return render(request, "parc/location_imprimer.html", {"l": location})
@@ -859,7 +866,7 @@ def location_imprimer(request, pk):
 # --------------------------------------------------------------------------- #
 # Clients et chantiers
 # --------------------------------------------------------------------------- #
-@login_required
+@permission("parc.view_location")
 def client_liste(request):
     clients = Client.objects.annotate(
         nb_locations=Count("locations", distinct=True),
@@ -873,7 +880,7 @@ def client_liste(request):
     return render(request, "parc/client_liste.html", {"page": paginer(request, clients), "q": q})
 
 
-@login_required
+@permission("parc.view_location")
 def client_detail(request, pk):
     client = get_object_or_404(Client, pk=pk)
     locations = list(client.locations.select_related("engin", "chantier"))
@@ -977,6 +984,8 @@ def carburant_creer(request):
                     f"Plein de {plein.litres} L", request.user,
                 )
         messages.success(request, "Plein enregistré.")
+        if request.GET.get("retour") == "terrain":
+            return redirect(f"{reverse('terrain')}?engin={plein.engin_id}")
         return redirect("carburant_liste")
     return formulaire(request, form, "Nouveau plein de carburant", reverse("carburant_liste"))
 
@@ -1042,7 +1051,7 @@ def fichier(request, chemin):
 # --------------------------------------------------------------------------- #
 # Exports Excel
 # --------------------------------------------------------------------------- #
-@login_required
+@permission("parc.view_location")
 def exports(request):
     jour = aujourdhui()
     if "date_debut" in request.GET:
@@ -1160,3 +1169,97 @@ def sauvegarde_telecharger(request):
         raise PermissionDenied
     chemin = creer_sauvegarde()
     return FileResponse(open(chemin, "rb"), as_attachment=True, filename=chemin.name, content_type="application/zip")
+
+
+# --------------------------------------------------------------------------- #
+# Téléphones : connexion par QR code et mode terrain
+# --------------------------------------------------------------------------- #
+@login_required
+def connecter_telephone(request):
+    import segno
+    from django.utils.safestring import mark_safe
+
+    hote_actuel, _, port = request.get_host().partition(":")
+    port = port or request.get_port()  # le port réellement utilisé par le navigateur
+    suffixe = "" if str(port) == "80" else f":{port}"
+    hotes = []
+    if hote_actuel not in ("localhost", "127.0.0.1"):
+        hotes.append(hote_actuel)
+    hotes += [ip for ip in adresses_locales() if ip not in hotes]
+    adresses = []
+    for hote in hotes:
+        url = f"http://{hote}{suffixe}/terrain/"
+        qr = segno.make(url, error="m").svg_inline(scale=7, dark="#1f3a5f", border=2)
+        adresses.append({"url": url, "qr": mark_safe(qr)})
+    return render(request, "parc/connecter_telephone.html", {"adresses": adresses})
+
+
+@login_required
+def terrain(request):
+    engin = None
+    if request.GET.get("engin"):
+        engin = Engin.objects.select_related("categorie").filter(pk=request.GET["engin"]).first()
+    contexte = {"engin": engin}
+    if engin:
+        p = Parametres.charger()
+        contexte.update({
+            "location_en_cours": engin.location_en_cours(),
+            "plans": [pl for pl in services.plans_avec_etat(engin.plans.filter(actif=True), p)
+                      if pl.etat_calcule != PlanEntretien.Etat.OK][:5],
+            "interventions": engin.interventions.filter(
+                statut__in=[Intervention.Statut.PLANIFIEE, Intervention.Statut.EN_COURS]
+            )[:5],
+        })
+    else:
+        engins = Engin.objects.filter(hors_service=False).select_related("categorie")
+        q = request.GET.get("q", "").strip()
+        if q:
+            engins = engins.filter(
+                Q(code__icontains=q) | Q(marque__icontains=q) | Q(modele__icontains=q) | Q(numero_serie__icontains=q)
+            )
+        contexte.update({"engins": engins[:200], "q": q})
+    return render(request, "parc/terrain.html", contexte)
+
+
+@permission("parc.add_intervention")
+def terrain_panne(request):
+    form = PanneRapideForm(request.POST or None, request.FILES or None, initial={"engin": request.GET.get("engin")})
+    if request.method == "POST" and form.is_valid():
+        d = form.cleaned_data
+        engin = d["engin"]
+        location = engin.location_en_cours()
+        with transaction.atomic():
+            intervention = Intervention.objects.create(
+                engin=engin, type=Intervention.Type.PANNE, titre=d["titre"], description=d["description"],
+                statut=Intervention.Statut.EN_COURS if d["immobilise"] else Intervention.Statut.PLANIFIEE,
+                immobilise=d["immobilise"], date_prevue=aujourdhui(),
+                date_debut=aujourdhui() if d["immobilise"] else None, compteur_heures=d["compteur_heures"],
+                location=location, lieu=str(location.chantier or location.client) if location else "",
+                cree_par=request.user,
+            )
+            if d["compteur_heures"] is not None:
+                services.enregistrer_releve(engin, aujourdhui(), d["compteur_heures"], ReleveHeures.Source.INTERVENTION,
+                                            f"{intervention.numero} – panne signalée", request.user)
+            if d["photo"]:
+                Document.objects.create(titre=f"Panne : {d['titre']}"[:200], type=Document.Type.PHOTO, fichier=d["photo"],
+                                        engin=engin, intervention=intervention, cree_par=request.user)
+            services.actualiser_statut(engin)
+        messages.success(request, f"Panne signalée ({intervention.numero}). L'atelier la voit tout de suite.")
+        return redirect(f"{reverse('terrain')}?engin={engin.pk}")
+    return render(request, "parc/terrain_formulaire.html", {"form": form, "titre": "Signaler une panne"})
+
+
+@permission("parc.add_document")
+def terrain_photo(request):
+    form = PhotoRapideForm(request.POST or None, request.FILES or None, initial={"engin": request.GET.get("engin")})
+    if request.method == "POST" and form.is_valid():
+        d = form.cleaned_data
+        engin = d["engin"]
+        libelle = dict(PhotoRapideForm.TYPES)[d["type"]]
+        Document.objects.create(
+            titre=d["titre"] or f"{libelle} {aujourdhui():%d/%m/%Y}", type=d["type"], fichier=d["photo"], engin=engin,
+            location=engin.location_en_cours(), cree_par=request.user,
+        )
+        messages.success(request, "Photo enregistrée sur le serveur.")
+        return redirect(f"{reverse('terrain')}?engin={engin.pk}")
+    return render(request, "parc/terrain_formulaire.html", {"form": form, "titre": "Ajouter une photo"})

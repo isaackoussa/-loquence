@@ -15,7 +15,7 @@
 </form>
 <div class="carte"><div class="tableau-conteneur">
 <table class="tableau">
-  <thead><tr><th>Code</th><th>Engin</th><th>Catégorie</th><th>N° de série</th><th class="num">Compteur</th><th>Emplacement</th><th>Statut</th><th class="num">Tarif / jour</th></tr></thead>
+  <thead><tr><th>Code</th><th>Engin</th><th>Catégorie</th><th>N° de série</th><th class="num">Compteur</th><th>Emplacement</th><th>Statut</th>{% if perms.parc.view_location %}<th class="num">Tarif / jour</th>{% endif %}</tr></thead>
   <tbody>
   {% for e in page %}
     <tr>
@@ -26,7 +26,7 @@
       <td class="num">{{ e.compteur_heures|heures }}</td>
       <td>{{ e.emplacement|default:"—" }}</td>
       <td>{% badge e.statut e.get_statut_display %}</td>
-      <td class="num">{{ e.tarif_jour|fcfa }}</td>
+      {% if perms.parc.view_location %}<td class="num">{{ e.tarif_jour|fcfa }}</td>{% endif %}
     </tr>
   {% empty %}<tr><td colspan="8" class="vide">Aucun engin. {% if perms.parc.add_engin %}<a href="{% url 'engin_creer' %}">Ajouter le premier engin</a>{% endif %}</td></tr>{% endfor %}
   </tbody>

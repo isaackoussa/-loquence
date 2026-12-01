@@ -4,29 +4,13 @@
     python manage.py serveur --port 80
 """
 
-import socket
 import sys
 
 from django.core.management import call_command
 from django.core.management.base import BaseCommand
 
+from parc.reseau import adresses_locales
 from parc.sauvegarde import creer_sauvegarde
-
-
-def adresses_locales():
-    adresses = set()
-    try:
-        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
-            s.connect(("10.255.255.255", 1))  # aucune donnée envoyée : sert à trouver l'interface réseau
-            adresses.add(s.getsockname()[0])
-    except OSError:
-        pass
-    try:
-        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
-            adresses.add(info[4][0])
-    except OSError:
-        pass
-    return sorted(a for a in adresses if not a.startswith("127."))
 
 
 class Command(BaseCommand):
@@ -71,5 +55,6 @@ class Command(BaseCommand):
         self.stdout.write(f"  Sur ce poste :            http://localhost{suffixe}")
         for ip in adresses_locales():
             self.stdout.write(f"  Depuis les autres postes : http://{ip}{suffixe}")
+        self.stdout.write("Téléphones : menu « Connecter un téléphone » du logiciel (QR code à scanner).")
         self.stdout.write("Laissez cette fenêtre ouverte. Fermez-la (ou Ctrl+C) pour arrêter le serveur.\n")
         serve(application, host="0.0.0.0", port=port, threads=options["threads"], max_request_body_size=30 * 1024 * 1024)

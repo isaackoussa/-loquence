@@ -301,6 +301,7 @@ class DocumentForm(FormulaireBase):
     class Meta:
         model = Document
         fields = ["titre", "type", "fichier", "date_document", "date_expiration", "notes"]
+        widgets = {"fichier": forms.ClearableFileInput(attrs={"data-reduire": "1"})}
 
 
 class ParametresForm(FormulaireBase):
@@ -348,3 +349,43 @@ class ExportForm(forms.Form):
 def debut_du_mois(jour: date | None = None) -> date:
     jour = jour or aujourdhui()
     return jour.replace(day=1)
+
+
+# --------------------------------------------------------------------------- #
+# Mode terrain (téléphones)
+# --------------------------------------------------------------------------- #
+class PhotoInput(forms.ClearableFileInput):
+    """Sur téléphone, ouvre directement l'appareil photo."""
+
+    def __init__(self, **kwargs):
+        super().__init__(attrs={"accept": "image/*", "capture": "environment", "data-reduire": "1"})
+
+
+class PanneRapideForm(forms.Form):
+    engin = forms.ModelChoiceField(label="Engin", queryset=Engin.objects.filter(hors_service=False))
+    titre = forms.CharField(label="Que se passe-t-il ?", max_length=200,
+                            widget=forms.TextInput(attrs={"placeholder": "Ex. : fuite hydraulique, ne démarre pas…"}))
+    description = forms.CharField(label="Détails (facultatif)", required=False, widget=forms.Textarea(attrs={"rows": 3}))
+    immobilise = forms.BooleanField(label="L'engin est arrêté (ne peut plus travailler)", required=False, initial=True)
+    compteur_heures = forms.DecimalField(label="Compteur (h) (facultatif)", required=False, max_digits=10,
+                                         decimal_places=1, widget=forms.NumberInput(attrs={"step": "any", "inputmode": "decimal"}))
+    photo = forms.FileField(label="Photo (facultatif)", required=False, widget=PhotoInput())
+
+    def clean(self):
+        donnees = super().clean()
+        engin = donnees.get("engin")
+        if engin and donnees.get("compteur_heures") is not None:
+            erreur = services.verifier_releve(engin, aujourdhui(), donnees["compteur_heures"])
+            if erreur:
+                self.add_error("compteur_heures", erreur)
+        return donnees
+
+
+class PhotoRapideForm(forms.Form):
+    TYPES = [(Document.Type.PHOTO, "Photo"), (Document.Type.ETAT_DES_LIEUX, "État des lieux"),
+             (Document.Type.CONTRAT, "Bon signé / document"), (Document.Type.FACTURE, "Facture / reçu")]
+    engin = forms.ModelChoiceField(label="Engin", queryset=Engin.objects.all())
+    type = forms.ChoiceField(label="Type", choices=TYPES)
+    titre = forms.CharField(label="Légende", max_length=200, required=False,
+                            widget=forms.TextInput(attrs={"placeholder": "Ex. : godet, chenille gauche…"}))
+    photo = forms.FileField(label="Photo", widget=PhotoInput())

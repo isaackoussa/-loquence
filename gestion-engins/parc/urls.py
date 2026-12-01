@@ -13,6 +13,10 @@ urlpatterns = [
         name="mot_de_passe",
     ),
     path("recherche/", views.recherche, name="recherche"),
+    path("telephone/", views.connecter_telephone, name="connecter_telephone"),
+    path("terrain/", views.terrain, name="terrain"),
+    path("terrain/panne/", views.terrain_panne, name="terrain_panne"),
+    path("terrain/photo/", views.terrain_photo, name="terrain_photo"),
     path("planning/", views.planning, name="planning"),
     # Engins
     path("engins/", views.engin_liste, name="engin_liste"),

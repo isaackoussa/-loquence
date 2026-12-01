@@ -1,4 +1,5 @@
 {% extends "parc/base.html" %}
+{% load static %}
 {% block titre %}{{ titre }}{% endblock %}
 {% block contenu %}
 <div class="entete-page"><div><h1>{{ titre }}</h1>{% if sous_titre %}<div class="sous-titre">{{ sous_titre }}</div>{% endif %}</div></div>
@@ -14,4 +15,5 @@
     </div>
   </form>
 </div>
+{% if multipart %}<script src="{% static 'parc/photos.js' %}"></script>{% endif %}
 {% endblock %}

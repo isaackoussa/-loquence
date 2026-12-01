@@ -53,6 +53,13 @@ ROLES = {
         "carburant": SAISIE, "document": SAISIE,
     },
     "Consultation": {"*": LECTURE},
+    # Chauffeurs / opérateurs sur téléphone : pas d'accès aux clients, locations ni montants.
+    "Terrain (chauffeurs)": {
+        "*": [],
+        "engin": LECTURE, "categorie": LECTURE, "planentretien": LECTURE,
+        "releveheures": ["view", "add"], "carburant": ["view", "add"], "intervention": ["view", "add"],
+        "document": ["view", "add"],
+    },
 }
 
 
@@ -76,7 +83,7 @@ class Command(BaseCommand):
                 action, _, modele = perm.codename.partition("_")
                 actions = regles.get(modele, regles["*"])
                 if modele == "parametres" and role != "Gestionnaire":
-                    actions = LECTURE
+                    actions = LECTURE if regles["*"] else []
                 if action in actions:
                     choisies.append(perm)
             groupe.permissions.set(choisies)

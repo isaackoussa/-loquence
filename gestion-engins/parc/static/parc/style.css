@@ -295,3 +295,23 @@ legend { font-weight: 650; padding: 0 .4rem; color: var(--bleu); }
   .document-imprime { padding: 0; max-width: none; }
   a { color: inherit; }
 }
+
+/* ---------- Mode terrain (téléphones) ---------- */
+.terrain { max-width: 560px; }
+.gros-boutons { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; margin-top: 1.1rem; }
+.gros-bouton {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .4rem; min-height: 110px;
+  background: var(--carte); border: 1px solid var(--bord); border-radius: 14px; box-shadow: var(--ombre);
+  color: var(--texte); font-weight: 600; text-align: center; padding: .8rem;
+}
+.gros-bouton:hover { text-decoration: none; border-color: var(--bleu); }
+.gros-bouton .ico { font-size: 2rem; line-height: 1; }
+.gros-bouton.rouge { border-color: #f0c2c2; color: var(--rouge); }
+.liste-terrain { display: grid; gap: .5rem; margin-top: .9rem; }
+.liste-terrain a { display: flex; align-items: center; gap: .6rem; padding: .85rem 1rem; background: var(--carte); border: 1px solid var(--bord); border-radius: 10px; color: var(--texte); }
+.liste-terrain a:hover { text-decoration: none; border-color: var(--bleu); }
+.liste-terrain .fleche { margin-left: auto; font-size: 1.4rem; color: var(--texte-doux); }
+.ligne-terrain { padding: .5rem 0; border-bottom: 1px solid var(--bord); }
+.ligne-terrain:last-child { border-bottom: 0; }
+.btn.gros { width: 100%; justify-content: center; padding: .85rem; font-size: 1.05rem; }
+.qr svg { width: 100%; max-width: 300px; height: auto; }
