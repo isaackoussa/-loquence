@@ -1,0 +1,32 @@
+{% extends "parc/base.html" %}
+{% load parc_extras %}
+{% block titre %}Historique{% endblock %}
+{% block contenu %}
+<div class="entete-page"><div><h1>Historique</h1><div class="sous-titre">Tout ce qui s'est passé sur le parc, du plus récent au plus ancien.</div></div></div>
+<form class="filtres" method="get">
+  <div><label>Quoi</label><select name="genre">
+    <option value="">Tout</option>
+    {% if voir_locations %}<option value="location" {% if genre == 'location' %}selected{% endif %}>Locations et retours</option>{% endif %}
+    <option value="visite" {% if genre == 'visite' %}selected{% endif %}>Visites techniques</option>
+    <option value="panne" {% if genre == 'panne' %}selected{% endif %}>Pannes réparées</option>
+  </select></div>
+  <div><label>Engin</label><select name="engin"><option value="">Tous</option>{% for e in engins %}<option value="{{ e.pk }}" {% if engin_id == e.pk|stringformat:"s" %}selected{% endif %}>{{ e }}</option>{% endfor %}</select></div>
+  <div><label>Du</label><input type="date" name="du" value="{{ du|date:'Y-m-d' }}"></div>
+  <div><label>Au</label><input type="date" name="au" value="{{ au|date:'Y-m-d' }}"></div>
+  <div><label>&nbsp;</label><button class="btn btn-accent" type="submit">Afficher</button></div>
+</form>
+<div class="carte"><div class="tableau-conteneur"><table class="tableau">
+  <thead><tr><th>Date</th><th>Événement</th><th>Engin</th><th>Détail</th><th class="num">Montant</th></tr></thead>
+  <tbody>
+  {% for e in page %}
+    <tr>
+      <td class="nowrap">{{ e.date|date:"d/m/Y" }}</td>
+      <td class="nowrap"><span class="evt evt-{{ e.genre }}">{{ e.libelle }}</span></td>
+      <td class="nowrap"><a class="code" href="{{ e.engin.get_absolute_url }}">{{ e.engin.code }}</a></td>
+      <td><a href="{{ e.objet.get_absolute_url }}">{{ e.texte }}</a></td>
+      <td class="num">{% if e.montant is not None %}{{ e.montant|fcfa }}{% endif %}</td>
+    </tr>
+  {% empty %}<tr><td colspan="5" class="vide">Rien sur cette période. Élargissez les dates.</td></tr>{% endfor %}
+  </tbody>
+</table></div>{% include "parc/_pagination.html" %}</div>
+{% endblock %}

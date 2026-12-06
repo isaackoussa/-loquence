@@ -1,0 +1,39 @@
+{% extends "parc/base.html" %}
+{% load parc_extras %}
+{% block titre %}Locations{% endblock %}
+{% block contenu %}
+<div class="entete-page">
+  <div><h1>Locations</h1></div>
+  <div class="actions">{% if perms.parc.add_location %}<a href="{% url 'location_creer' %}" class="btn btn-primaire">+ Nouvelle location</a>{% endif %}</div>
+</div>
+<form class="filtres" method="get">
+  <div class="recherche"><label>Recherche</label><input type="search" name="q" value="{{ q }}" placeholder="N°, client, engin, chantier, chauffeur…"></div>
+  <div><label>Statut</label><select name="statut">
+    <option value="">Tous</option>
+    <option value="actives" {% if statut == 'actives' %}selected{% endif %}>Réservées + en cours</option>
+    <option value="retard" {% if statut == 'retard' %}selected{% endif %}>Retours en retard</option>
+    {% for v, l in statuts %}<option value="{{ v }}" {% if statut == v %}selected{% endif %}>{{ l }}</option>{% endfor %}
+  </select></div>
+  <div><label>Du</label><input type="date" name="du" value="{{ request.GET.du }}"></div>
+  <div><label>Au</label><input type="date" name="au" value="{{ request.GET.au }}"></div>
+  <div><label>Paiement</label><select name="impayes"><option value="">Tous</option><option value="1" {% if request.GET.impayes %}selected{% endif %}>Reste à payer</option></select></div>
+  <div><label>&nbsp;</label><button class="btn" type="submit">Filtrer</button></div>
+</form>
+<div class="carte"><div class="tableau-conteneur"><table class="tableau">
+  <thead><tr><th>N°</th><th>Client / chantier</th><th>Engin</th><th>Période</th><th>Statut</th><th class="num">Total TTC</th><th class="num">Reste à payer</th></tr></thead>
+  <tbody>
+  {% for l in page %}
+    <tr{% if l.en_retard %} class="ligne-retard"{% endif %}>
+      <td><a href="{{ l.get_absolute_url }}"><strong>{{ l.numero }}</strong></a></td>
+      <td>{{ l.client }}{% if l.chantier %}<div class="petit doux">{{ l.chantier }}</div>{% endif %}</td>
+      <td><a href="{{ l.engin.get_absolute_url }}">{{ l.engin.code }}</a><div class="petit doux">{{ l.engin.marque }} {{ l.engin.modele }}</div></td>
+      <td class="nowrap">{{ l.date_debut|date:"d/m/Y" }} → {{ l.date_fin|date:"d/m/Y" }}<div class="petit doux">{{ l.nb_jours }} j · {{ l.get_mode_tarif_display }}</div></td>
+      <td>{% badge l.statut l.get_statut_display %}{% if l.en_retard %} {% badge "retard" "Retard" %}{% endif %}</td>
+      <td class="num">{{ l.montant_ttc|fcfa }}</td>
+      <td class="num">{% if l.reste_a_payer and l.statut != 'annulee' %}<strong style="color:var(--orange)">{{ l.reste_a_payer|fcfa }}</strong>{% else %}—{% endif %}</td>
+    </tr>
+  {% empty %}<tr><td colspan="7" class="vide">Aucune location.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% include "parc/_pagination.html" %}</div>
+{% endblock %}

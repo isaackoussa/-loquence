@@ -1,0 +1,36 @@
+{% extends "parc/base.html" %}
+{% load parc_extras %}
+{% block titre %}Entretiens et réparations{% endblock %}
+{% block contenu %}
+<div class="entete-page">
+  <div><h1>Entretiens et réparations</h1><div class="sous-titre">Entretiens préventifs, réparations, pannes, inspections, pneus et chenilles, contrôles…</div></div>
+  <div class="actions">{% if perms.parc.add_intervention %}<a href="{% url 'intervention_creer' %}" class="btn btn-primaire">+ Nouvelle intervention</a>
+  <a href="{% url 'intervention_creer' %}?type=panne" class="btn btn-danger">Signaler une panne</a>{% endif %}</div>
+</div>
+<form class="filtres" method="get">
+  <div class="recherche"><label>Recherche</label><input type="search" name="q" value="{{ q }}" placeholder="N°, engin, objet, mécanicien…"></div>
+  <div><label>Type</label><select name="type"><option value="">Tous</option>{% for v, l in types %}<option value="{{ v }}" {% if request.GET.type == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div><label>Statut</label><select name="statut"><option value="">Tous</option>{% for v, l in statuts %}<option value="{{ v }}" {% if request.GET.statut == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div><label>Du</label><input type="date" name="du" value="{{ request.GET.du }}"></div>
+  <div><label>Au</label><input type="date" name="au" value="{{ request.GET.au }}"></div>
+  <div><label>&nbsp;</label><button class="btn" type="submit">Filtrer</button></div>
+</form>
+<div class="carte"><div class="tableau-conteneur"><table class="tableau">
+  <thead><tr><th>N°</th><th>Date</th><th>Engin</th><th>Type</th><th>Objet</th><th>Intervenant</th><th>Statut</th><th class="num">Coût</th></tr></thead>
+  <tbody>
+  {% for i in page %}
+    <tr{% if i.en_retard %} class="ligne-retard"{% endif %}>
+      <td><a href="{{ i.get_absolute_url }}"><strong>{{ i.numero }}</strong></a></td>
+      <td class="nowrap">{{ i.date_reference|date:"d/m/Y" }}</td>
+      <td><a href="{{ i.engin.get_absolute_url }}">{{ i.engin.code }}</a></td>
+      <td>{{ i.get_type_display }}</td>
+      <td>{{ i.titre }}</td>
+      <td>{{ i.intervenant|default:"—" }}</td>
+      <td>{% badge i.statut i.get_statut_display %}</td>
+      <td class="num">{{ i.cout_total|fcfa }}</td>
+    </tr>
+  {% empty %}<tr><td colspan="8" class="vide">Aucune intervention.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% include "parc/_pagination.html" %}</div>
+{% endblock %}

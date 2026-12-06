@@ -1,0 +1,49 @@
+{% extends "parc/base.html" %}
+{% block titre %}{{ titre }}{% endblock %}
+{% block contenu %}
+<div class="entete-page"><h1>{{ titre }}</h1></div>
+<form method="post" novalidate>{% csrf_token %}
+  {% include "parc/_erreurs.html" %}
+  <fieldset><legend>Intervention</legend><div class="champs">
+    {% include "parc/_champ.html" with champ=form.engin %}{% include "parc/_champ.html" with champ=form.type %}
+    {% include "parc/_champ.html" with champ=form.titre %}{% include "parc/_champ.html" with champ=form.statut %}
+    {% include "parc/_champ.html" with champ=form.date_prevue %}{% include "parc/_champ.html" with champ=form.compteur_heures %}
+    {% include "parc/_champ.html" with champ=form.date_debut %}{% include "parc/_champ.html" with champ=form.date_fin %}
+    {% include "parc/_champ.html" with champ=form.lieu %}{% include "parc/_champ.html" with champ=form.intervenant %}
+    {% include "parc/_champ.html" with champ=form.immobilise %}{% include "parc/_champ.html" with champ=form.externe %}
+    {% include "parc/_champ.html" with champ=form.location %}
+    {% include "parc/_champ.html" with champ=form.plans %}
+    {% include "parc/_champ.html" with champ=form.description %}{% include "parc/_champ.html" with champ=form.travaux %}
+  </div></fieldset>
+  <fieldset><legend>Pièces utilisées</legend>
+    {{ pieces.management_form }}
+    {% if pieces.non_form_errors %}<div class="erreurs-globales">{{ pieces.non_form_errors }}</div>{% endif %}
+    <div class="tableau-conteneur"><table class="tableau pieces-table">
+      <thead><tr><th>Référence</th><th>Désignation</th><th>Qté</th><th>Prix unitaire (FCFA)</th><th>Retirer</th></tr></thead>
+      <tbody>
+      {% for f in pieces %}
+        <tr>{% for h in f.hidden_fields %}{{ h }}{% endfor %}
+          <td>{{ f.reference }}</td><td>{{ f.designation }}{% for e in f.designation.errors %}<div class="erreur" style="color:var(--rouge)">{{ e }}</div>{% endfor %}</td>
+          <td style="width:90px">{{ f.quantite }}</td><td style="width:170px">{{ f.prix_unitaire }}</td><td>{% if f.instance.pk %}{{ f.DELETE }}{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    <p class="petit doux">Trois lignes vides sont proposées à chaque fois ; enregistrez puis revenez sur « Modifier » pour en ajouter d'autres.</p>
+  </fieldset>
+  <fieldset><legend>Coûts</legend><div class="champs">
+    {% include "parc/_champ.html" with champ=form.cout_main_oeuvre %}{% include "parc/_champ.html" with champ=form.cout_prestataire %}
+    {% include "parc/_champ.html" with champ=form.autres_frais %}
+  </div></fieldset>
+  <div class="boutons-form"><button type="submit" class="btn btn-primaire">Enregistrer</button><a href="{{ retour }}" class="btn">Annuler</a></div>
+</form>
+{% if not form.instance.pk %}<script>
+// Nouvelle intervention : quand l'engin change, on recharge pour proposer ses opérations d'entretien.
+document.getElementById('id_engin').addEventListener('change', function () {
+  var url = new URL(window.location.href);
+  url.searchParams.set('engin', this.value); url.searchParams.delete('plan');
+  var type = document.getElementById('id_type'); if (type) url.searchParams.set('type', type.value);
+  window.location = url;
+});
+</script>{% endif %}
+{% endblock %}

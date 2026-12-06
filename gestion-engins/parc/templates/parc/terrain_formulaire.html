@@ -1,0 +1,16 @@
+{% extends "parc/base.html" %}
+{% load static %}
+{% block titre %}{{ titre }}{% endblock %}
+{% block contenu %}
+<div class="terrain">
+  <a href="{% url 'terrain' %}{% if form.engin.value %}?engin={{ form.engin.value }}{% endif %}" class="petit">← Retour</a>
+  <h1 style="margin:.4rem 0 1rem">{{ titre }}</h1>
+  <form method="post" enctype="multipart/form-data" novalidate class="carte">{% csrf_token %}
+    {% include "parc/_erreurs.html" %}
+    <div class="champs" style="grid-template-columns:1fr">{% for champ in form %}{% include "parc/_champ.html" %}{% endfor %}</div>
+    <div class="boutons-form"><button type="submit" class="btn btn-primaire gros">Envoyer</button></div>
+    <p class="petit doux" data-envoi hidden>Envoi en cours… ne fermez pas la page.</p>
+  </form>
+</div>
+<script src="{% static 'parc/photos.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,63 @@
+{% extends "parc/base.html" %}
+{% load parc_extras %}
+{% block titre %}Parc d'engins{% endblock %}
+{% block contenu %}
+<div class="entete-page">
+  <div><div class="surtitre">Parc d'engins</div><h1>{{ page.paginator.count }} engin{{ page.paginator.count|pluralize }}</h1></div>
+  <div class="actions">
+    <div class="bascule-vue" role="group" aria-label="Affichage">
+      <button type="button" data-vue-choix="cartes" title="Cartes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></button>
+      <button type="button" data-vue-choix="tableau" title="Tableau"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+    </div>
+    {% if perms.parc.add_engin %}<a href="{% url 'engin_creer' %}" class="btn btn-primaire">+ Nouvel engin</a>{% endif %}
+  </div>
+</div>
+<form class="filtres" method="get">
+  <div class="recherche"><label>Recherche</label><input type="search" name="q" value="{{ q }}" placeholder="Code, marque, modèle, n° de série, emplacement…"></div>
+  <div><label>Catégorie</label><select name="categorie"><option value="">Toutes</option>{% for c in categories %}<option value="{{ c.pk }}" {% if request.GET.categorie == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.nom }}</option>{% endfor %}</select></div>
+  <div><label>Marque</label><select name="marque"><option value="">Toutes</option>{% for m in marques %}<option {% if request.GET.marque == m %}selected{% endif %}>{{ m }}</option>{% endfor %}</select></div>
+  <div><label>Statut</label><select name="statut"><option value="">En service</option>{% for v, l in statuts %}<option value="{{ v }}" {% if request.GET.statut == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div><label>&nbsp;</label><button class="btn btn-accent" type="submit">Filtrer</button></div>
+</form>
+
+<div data-vue="cartes" id="vue-engins">
+  <div class="vue-cartes">
+    <div class="flotte">{% for e in page %}{% include "parc/_tuile_engin.html" %}{% empty %}<p class="doux">Aucun engin.{% if perms.parc.add_engin %} <a href="{% url 'engin_creer' %}">Ajouter le premier engin</a>{% endif %}</p>{% endfor %}</div>
+  </div>
+  <div class="vue-tableau carte">
+    <div class="tableau-conteneur">
+    <table class="tableau">
+      <thead><tr><th>Code</th><th>Engin</th><th>Catégorie</th><th>N° de série</th><th class="num">Compteur</th><th>Emplacement / chantier</th><th>Statut</th>{% if perms.parc.view_location %}<th class="num">Tarif / jour</th>{% endif %}</tr></thead>
+      <tbody>
+      {% for e in page %}
+        <tr>
+          <td><a class="code" href="{{ e.get_absolute_url }}">{{ e.code }}</a></td>
+          <td>{{ e.marque }} {{ e.modele }}{% if e.annee %} <span class="doux">({{ e.annee }})</span>{% endif %}</td>
+          <td>{{ e.categorie }}</td>
+          <td>{{ e.numero_serie|default:"—" }}</td>
+          <td class="num">{{ e.compteur_heures|heures }}</td>
+          <td>{% if e.loc %}{{ e.loc.chantier.nom|default:e.loc.client }}{% else %}{{ e.emplacement|default:"—" }}{% endif %}</td>
+          <td>{% badge e.statut e.get_statut_display %}</td>
+          {% if perms.parc.view_location %}<td class="num">{{ e.tarif_jour|fcfa }}</td>{% endif %}
+        </tr>
+      {% empty %}<tr><td colspan="8" class="vide">Aucun engin.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </div>
+</div>
+{% include "parc/_pagination.html" %}
+<script>
+(function () {
+  var conteneur = document.getElementById("vue-engins"), vue = "cartes";
+  try { vue = localStorage.getItem("vue-engins") || vue; } catch (e) {}
+  function appliquer(v) {
+    conteneur.dataset.vue = v;
+    document.querySelectorAll("[data-vue-choix]").forEach(function (b) { b.classList.toggle("actif", b.dataset.vueChoix === v); });
+  }
+  appliquer(vue);
+  document.querySelectorAll("[data-vue-choix]").forEach(function (b) {
+    b.addEventListener("click", function () { appliquer(b.dataset.vueChoix); try { localStorage.setItem("vue-engins", b.dataset.vueChoix); } catch (e) {} });
+  });
+})();
+</script>
+{% endblock %}

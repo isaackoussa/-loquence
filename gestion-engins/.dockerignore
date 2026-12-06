@@ -1,0 +1,7 @@
+.venv
+donnees
+staticfiles
+dist
+__pycache__
+*.pyc
+*.bat

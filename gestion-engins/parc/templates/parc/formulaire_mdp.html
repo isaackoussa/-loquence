@@ -1,0 +1,12 @@
+{% extends "parc/base.html" %}
+{% block titre %}Mot de passe{% endblock %}
+{% block contenu %}
+<div class="entete-page"><h1>Changer mon mot de passe</h1></div>
+<div class="carte" style="max-width:520px">
+  <form method="post" novalidate>{% csrf_token %}
+    {% include "parc/_erreurs.html" %}
+    <div class="champs" style="grid-template-columns:1fr">{% for champ in form %}{% include "parc/_champ.html" %}{% endfor %}</div>
+    <div class="boutons-form"><button class="btn btn-primaire" type="submit">Enregistrer</button><a class="btn" href="{% url 'tableau_de_bord' %}">Annuler</a></div>
+  </form>
+</div>
+{% endblock %}

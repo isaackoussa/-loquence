@@ -1,0 +1,32 @@
+{% extends "parc/base.html" %}
+{% block titre %}Planning{% endblock %}
+{% block contenu %}
+<div class="entete-page">
+  <div><h1>Planning – {{ debut|date:"F Y"|capfirst }}</h1><div class="sous-titre">Occupation des engins jour par jour. Cliquez sur une case libre pour réserver.</div></div>
+  <div class="actions">
+    <a class="btn" href="?mois={{ precedent }}&categorie={{ categorie|default:'' }}&q={{ q }}">← Mois précédent</a>
+    <a class="btn" href="?categorie={{ categorie|default:'' }}&q={{ q }}">Aujourd'hui</a>
+    <a class="btn" href="?mois={{ suivant }}&categorie={{ categorie|default:'' }}&q={{ q }}">Mois suivant →</a>
+  </div>
+</div>
+<form class="filtres" method="get"><input type="hidden" name="mois" value="{{ debut|date:'Y-m' }}">
+  <div class="recherche"><label>Engin</label><input type="search" name="q" value="{{ q }}" placeholder="Code, marque, modèle"></div>
+  <div><label>Catégorie</label><select name="categorie"><option value="">Toutes</option>{% for c in categories %}<option value="{{ c.pk }}" {% if categorie == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.nom }}</option>{% endfor %}</select></div>
+  <div><label>&nbsp;</label><button class="btn" type="submit">Filtrer</button></div>
+</form>
+<div class="legende">
+  <span style="--c:#b9a3e3">Réservée</span><span style="--c:#5b9bdf">En location</span><span style="--c:#a9c7ea">Location terminée</span>
+  <span style="--c:#e57373">Retour en retard</span><span style="--c:#f4b860">Entretien / réparation</span><span style="--c:#d9534f">Panne</span>
+</div>
+<div class="carte" style="padding:0"><div class="tableau-conteneur" style="max-height:75vh">
+<table class="planning">
+  <thead><tr><th class="engin">Engin</th>{% for d in jours %}<th class="{% if d.weekday >= 5 %}we{% endif %}{% if d == aujourdhui %} auj{% endif %}" title="{{ d|date:'l d F' }}">{{ d|date:"D"|slice:":1"|upper }}<br>{{ d.day }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for engin, cellules in lignes %}
+    <tr><th class="engin"><a href="{{ engin.get_absolute_url }}">{{ engin.code }}</a> <span class="doux petit">{{ engin.modele }}</span></th>
+    {% for d, c in cellules %}<td class="{% if c %}{{ c.classe }}{% if c.debut %} debut{% endif %}{% elif d.weekday >= 5 %}we{% endif %}">{% if c %}<a href="{{ c.url }}" title="{{ c.titre }}"></a>{% endif %}</td>{% endfor %}
+    </tr>
+  {% empty %}<tr><td class="vide" colspan="32">Aucun engin.</td></tr>{% endfor %}
+  </tbody>
+</table></div></div>
+{% endblock %}

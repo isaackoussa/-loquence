@@ -1,0 +1,34 @@
+{% extends "parc/base.html" %}
+{% load parc_extras %}
+{% block titre %}Échéancier d'entretien{% endblock %}
+{% block contenu %}
+<div class="entete-page">
+  <div><h1>Échéancier d'entretien</h1><div class="sous-titre">Calculé à partir du compteur horaire et des dates des derniers entretiens. Seuils d'alerte : {{ parametres.alerte_heures }} h ou {{ parametres.alerte_jours }} jours avant l'échéance.</div></div>
+</div>
+<form class="filtres" method="get">
+  <div class="recherche"><label>Recherche</label><input type="search" name="q" value="{{ request.GET.q }}" placeholder="Engin ou opération"></div>
+  <div><label>Catégorie</label><select name="categorie"><option value="">Toutes</option>{% for c in categories %}<option value="{{ c.pk }}" {% if request.GET.categorie == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.nom }}</option>{% endfor %}</select></div>
+  <div><label>Afficher</label><select name="etat">
+    <option value="alertes" {% if etat == 'alertes' %}selected{% endif %}>En retard + à prévoir</option>
+    {% for v, l in etats %}<option value="{{ v }}" {% if etat == v %}selected{% endif %}>{{ l }}</option>{% endfor %}
+    <option value="tout" {% if etat == 'tout' %}selected{% endif %}>Tout</option>
+  </select></div>
+  <div><label>&nbsp;</label><button class="btn" type="submit">Filtrer</button></div>
+</form>
+<div class="carte"><div class="tableau-conteneur"><table class="tableau">
+  <thead><tr><th>Engin</th><th>Opération</th><th>Périodicité</th><th class="num">Compteur actuel</th><th>Dernière fois</th><th>Échéance</th><th></th></tr></thead>
+  <tbody>
+  {% for p in plans %}
+    <tr>
+      <td><a href="{{ p.engin.get_absolute_url }}?onglet=entretien"><strong>{{ p.engin.code }}</strong></a><div class="petit doux">{{ p.engin.marque }} {{ p.engin.modele }}</div></td>
+      <td>{{ p.libelle }}</td>
+      <td>{{ p.periodicite }}</td>
+      <td class="num">{{ p.engin.compteur_heures|heures }}</td>
+      <td class="nowrap">{% if p.derniere_heures is not None %}{{ p.derniere_heures|heures }}{% endif %}<div class="petit doux">{{ p.derniere_date|date:"d/m/Y" }}</div></td>
+      <td class="nowrap">{% include "parc/_echeance.html" %}</td>
+      <td>{% if perms.parc.add_intervention %}<a class="btn btn-petit" href="{% url 'intervention_creer' %}?plan={{ p.pk }}">Planifier</a>{% endif %}</td>
+    </tr>
+  {% empty %}<tr><td colspan="7" class="vide">Aucune échéance pour ce filtre.</td></tr>{% endfor %}
+  </tbody>
+</table></div></div>
+{% endblock %}
