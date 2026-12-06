@@ -524,3 +524,63 @@ legend { font-family: var(--police-titre); font-weight: 600; padding: .15rem .6r
   .document-imprime { padding: 0; max-width: none; }
   a { color: inherit; }
 }
+
+/* =========================================================================
+   Accueil simplifié
+   ========================================================================= */
+.accueil { max-width: 860px; margin: 0 auto; }
+.accueil h1 { font-size: clamp(1.8rem, 4vw, 2.4rem); margin-bottom: 1.2rem; }
+.accueil h2 { margin-bottom: .8rem; }
+.actions-accueil { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; margin-bottom: 1.4rem; }
+.action-accueil {
+  display: flex; align-items: center; gap: .8rem; padding: 1rem 1.1rem; border-radius: 8px; background: var(--carte);
+  border: 1px solid var(--bord-fort); color: var(--texte); box-shadow: var(--ombre);
+}
+.action-accueil:hover { text-decoration: none; border-color: var(--jaune-fonce); }
+.action-accueil svg { width: 30px; height: 30px; flex-shrink: 0; }
+.action-accueil strong { display: block; font-family: var(--police-titre); font-size: 1.15rem; line-height: 1.2; }
+.action-accueil small { display: block; color: var(--texte-doux); font-size: .84rem; }
+.action-accueil.principale { background: var(--jaune); border-color: var(--jaune-fonce); color: #17191d; }
+.action-accueil.principale small { color: #4a3a00; }
+.action-accueil.danger { color: var(--rouge); border-color: var(--rouge); }
+.bloc-accueil { margin-bottom: 1.4rem; }
+.taches { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.tache {
+  display: flex; align-items: center; gap: .9rem; padding: .75rem .9rem; border-radius: 8px; color: var(--texte);
+  border: 1px solid var(--bord); background: var(--fond-2); border-left: 5px solid var(--gris);
+}
+.tache:hover { text-decoration: none; border-color: var(--bord-fort); }
+.tache-nombre { font-family: var(--police-titre); font-size: 1.9rem; font-weight: 600; min-width: 2.2rem; text-align: center; line-height: 1; }
+.tache-texte { flex: 1; font-size: 1.05rem; font-weight: 500; }
+.tache-texte small { display: block; color: var(--texte-doux); font-size: .84rem; font-weight: 400; margin-top: .1rem; }
+.tache-fleche { font-size: 1.6rem; color: var(--texte-doux); }
+.tache-rouge { border-left-color: var(--rouge); }
+.tache-rouge .tache-nombre { color: var(--rouge); }
+.tache-orange { border-left-color: var(--orange); }
+.tache-orange .tache-nombre { color: var(--orange); }
+.tache-bleu { border-left-color: var(--bleu); }
+.tache-bleu .tache-nombre { color: var(--bleu); }
+.tout-va-bien { margin: 0; padding: 1rem; border-radius: 8px; background: var(--vert-fond); color: var(--vert); font-weight: 600; font-size: 1.05rem; }
+.parc-resume { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; }
+.compteur-parc {
+  display: flex; flex-direction: column; padding: 1rem 1.1rem; border-radius: 8px; background: var(--carte); border: 1px solid var(--bord);
+  border-top: 5px solid var(--gris); color: var(--texte); box-shadow: var(--ombre);
+}
+.compteur-parc:hover { text-decoration: none; border-color: var(--bord-fort); }
+.compteur-parc b { font-family: var(--police-titre); font-size: 2.6rem; line-height: 1; font-weight: 600; }
+.compteur-parc span { color: var(--texte-doux); margin-top: .3rem; }
+.compteur-parc.vert { border-top-color: var(--vert); }
+.compteur-parc.vert b { color: var(--vert); }
+.compteur-parc.bleu { border-top-color: var(--bleu); }
+.compteur-parc.bleu b { color: var(--bleu); }
+.compteur-parc.rouge { border-top-color: var(--rouge); }
+.compteur-parc.rouge b { color: var(--rouge); }
+.chiffres-mois summary { cursor: pointer; font-family: var(--police-titre); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.chiffres-mois .montants { width: 100%; margin-top: .8rem; }
+@media (max-width: 700px) {
+  .actions-accueil { grid-template-columns: 1fr; }
+  .parc-resume { gap: .5rem; }
+  .compteur-parc { padding: .8rem; }
+  .compteur-parc b { font-size: 2rem; }
+  .compteur-parc span { font-size: .82rem; }
+}

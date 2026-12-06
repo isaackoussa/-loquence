@@ -10,7 +10,7 @@ from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Count, ProtectedError, Q, Sum
-from django.http import FileResponse, Http404
+from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
@@ -205,7 +205,42 @@ def tableau_de_bord(request):
         for l in Location.objects.filter(statut__in=[Location.Statut.EN_COURS, Location.Statut.TERMINEE])
     )
 
-    flotte = annoter_flotte(Engin.objects.exclude(statut=Engin.Statut.HORS_SERVICE).select_related("categorie"), plans_alerte)
+    # « À faire » : des phrases simples, seulement ce qui demande une action.
+    pannes = list(Intervention.objects.filter(
+        type=Intervention.Type.PANNE, statut__in=[Intervention.Statut.EN_COURS, Intervention.Statut.PLANIFIEE]
+    ).select_related("engin"))
+    plans_retard = [pl for pl in plans_alerte if pl.etat_calcule == PlanEntretien.Etat.EN_RETARD]
+    plans_bientot = [pl for pl in plans_alerte if pl.etat_calcule == PlanEntretien.Etat.BIENTOT]
+    departs_auj = [l for l in departs if l.date_debut <= jour]
+    retours_auj = [l for l in fin_proche if l.date_fin_prevue == jour]
+    non_payees = [
+        l for l in Location.objects.filter(statut=Location.Statut.TERMINEE).select_related("engin") if l.reste_a_payer > 0
+    ]
+    taches = []
+
+    def tache(niveau, elements, singulier, pluriel, lien):
+        if elements:
+            codes = sorted({getattr(e, "engin", e).code for e in elements})
+            taches.append({
+                "niveau": niveau, "nombre": len(elements), "texte": singulier if len(elements) == 1 else pluriel,
+                # Trait d'union insécable : « CMP-002 » ne se coupe pas en fin de ligne.
+                "detail": ", ".join(c.replace("-", "\u2011") for c in codes[:4]) + (" …" if len(codes) > 4 else ""),
+                "lien": lien,
+            })
+
+    tache("rouge", en_retard, "engin n'est pas revenu à la date prévue", "engins ne sont pas revenus à la date prévue",
+          reverse("location_liste") + "?statut=retard")
+    tache("rouge", pannes, "engin est en panne", "engins sont en panne", reverse("intervention_liste") + "?type=panne")
+    tache("rouge", plans_retard, "entretien est en retard", "entretiens sont en retard",
+          reverse("echeancier") + "?etat=en_retard")
+    tache("bleu", departs_auj, "engin doit partir aujourd'hui", "engins doivent partir aujourd'hui",
+          reverse("location_liste") + "?statut=reservee")
+    tache("bleu", retours_auj, "engin doit revenir aujourd'hui", "engins doivent revenir aujourd'hui",
+          reverse("location_liste") + "?statut=en_cours")
+    tache("orange", plans_bientot, "entretien est à prévoir bientôt", "entretiens sont à prévoir bientôt",
+          reverse("echeancier") + "?etat=bientot")
+    tache("orange", non_payees, "location terminée n'est pas entièrement payée",
+          "locations terminées ne sont pas entièrement payées", reverse("location_liste") + "?impayes=1")
 
     return render(
         request,
@@ -228,7 +263,10 @@ def tableau_de_bord(request):
             "carburant_mois": carburant_mois,
             "impayes": impayes,
             "mois": debut_mois,
-            "flotte": flotte,
+            "taches": taches,
+            "disponibles": statuts.get(Engin.Statut.DISPONIBLE, 0),
+            "loues": statuts.get(Engin.Statut.EN_LOCATION, 0),
+            "immobilises": statuts.get(Engin.Statut.EN_PANNE, 0) + statuts.get(Engin.Statut.EN_ENTRETIEN, 0),
             "prenom": request.user.first_name or request.user.username,
         },
     )
@@ -1300,3 +1338,9 @@ def terrain_photo(request):
         messages.success(request, "Photo enregistrée sur le serveur.")
         return redirect(f"{reverse('terrain')}?engin={engin.pk}")
     return render(request, "parc/terrain_formulaire.html", {"form": form, "titre": "Ajouter une photo"})
+
+
+def sante(request):
+    """Vérification de l'hébergeur : le logiciel et la base répondent."""
+    Parametres.charger()
+    return HttpResponse("ok", content_type="text/plain")

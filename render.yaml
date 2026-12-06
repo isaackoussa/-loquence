@@ -1,0 +1,32 @@
+# Mise en ligne du logiciel de gestion du parc d'engins sur Render (render.com).
+# Render : « New » > « Blueprint » > choisir ce dépôt GitHub. Les valeurs marquées
+# « sync: false » sont demandées pendant la création (identifiant et mot de passe
+# du premier administrateur). Le disque garde la base, les photos et les sauvegardes.
+services:
+  - type: web
+    name: gestion-parc
+    runtime: python
+    rootDir: gestion-engins
+    plan: starter
+    region: frankfurt
+    buildCommand: pip install -r requirements.txt
+    startCommand: python manage.py serveur --port $PORT --threads 8
+    healthCheckPath: /sante/
+    autoDeploy: false
+    disk:
+      name: donnees
+      mountPath: /var/data
+      sizeGB: 2
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      - key: GESTION_ENGINS_EN_LIGNE
+        value: "1"
+      - key: GESTION_ENGINS_DONNEES
+        value: /var/data
+      - key: GESTION_ENGINS_CLE
+        generateValue: true
+      - key: GESTION_ENGINS_ADMIN_IDENTIFIANT
+        sync: false
+      - key: GESTION_ENGINS_ADMIN_MOT_DE_PASSE
+        sync: false

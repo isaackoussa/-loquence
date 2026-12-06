@@ -156,6 +156,31 @@ Cela crée 15 engins, 5 clients, ~150 locations et des entretiens fictifs. Ident
 
 ---
 
+## Mise en ligne sur Internet (accès de partout)
+
+Le même logiciel peut être hébergé en ligne : on s'y connecte alors depuis n'importe où (bureau, chantier,
+maison) avec une adresse `https://…`, sans PC serveur au bureau. Il faut une connexion Internet pour l'utiliser.
+
+**Avec Render (le plus simple, environ 7 $ par mois)** :
+1. Créez un compte sur render.com et reliez-le à votre compte GitHub.
+2. « New » → « Blueprint » → choisissez ce dépôt : Render lit le fichier `render.yaml`.
+3. Renseignez l'**identifiant** et le **mot de passe** du premier administrateur quand Render les demande.
+4. Validez : après quelques minutes, le logiciel est en ligne à une adresse du type
+   `https://gestion-parc-xxxx.onrender.com`.
+5. Facultatif : achetez un nom de domaine (ex. `parc.votre-entreprise.ci`), ajoutez-le dans Render
+   (« Settings » → « Custom Domains ») et dans la variable `GESTION_ENGINS_DOMAINES`.
+
+Les données (base, photos, sauvegardes) sont sur un disque permanent de 2 Go chez Render. Une sauvegarde est faite
+à chaque redémarrage ; l'administrateur peut aussi en télécharger une depuis **Paramètres**.
+
+**Sur un autre hébergeur** : le fichier `Dockerfile` permet d'installer le logiciel sur n'importe quel serveur.
+Variables à définir : `GESTION_ENGINS_EN_LIGNE=1`, `GESTION_ENGINS_DOMAINES` (vos noms de domaine),
+`GESTION_ENGINS_CLE` (une longue phrase secrète), `GESTION_ENGINS_ADMIN_IDENTIFIANT` et
+`GESTION_ENGINS_ADMIN_MOT_DE_PASSE` (premier administrateur), et un volume pour `/donnees`.
+
+**Sécurité en ligne** : HTTPS obligatoire, cookies protégés, blocage de 15 minutes après 5 mots de passe faux.
+Donnez à chacun son propre compte et son rôle ; ne partagez pas le compte administrateur.
+
 ## Installation sur Linux (optionnel)
 
 ```bash

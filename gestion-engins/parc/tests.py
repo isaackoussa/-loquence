@@ -362,3 +362,37 @@ class CreerAdminTests(TestCase):
         self.assertTrue(admin.is_superuser)
         self.assertEqual(admin.email, "isaac@gmail.com")
         self.assertTrue(admin.check_password("Chantier-2026!"))
+
+
+class EnLigneTests(Base):
+    def setUp(self):
+        from django.core.cache import cache
+
+        cache.clear()
+
+    def test_verification_de_sante(self):
+        r = self.client.get(reverse("sante"))
+        self.assertEqual((r.status_code, r.content), (200, b"ok"))
+
+    def test_blocage_apres_cinq_mots_de_passe_faux(self):
+        for _ in range(5):
+            r = self.client.post(reverse("connexion"), {"username": "admin", "password": "faux"})
+            self.assertContains(r, "Identifiant ou mot de passe incorrect")
+        r = self.client.post(reverse("connexion"), {"username": "admin", "password": "motdepasse-123"})
+        self.assertContains(r, "Trop de tentatives")
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_connexion_normale(self):
+        r = self.client.post(reverse("connexion"), {"username": "admin", "password": "motdepasse-123"})
+        self.assertRedirects(r, reverse("tableau_de_bord"))
+
+    def test_admin_cree_depuis_les_variables(self):
+        import os
+        from unittest import mock
+
+        User.objects.filter(is_superuser=True).delete()
+        env = {"GESTION_ENGINS_ADMIN_IDENTIFIANT": "patron", "GESTION_ENGINS_ADMIN_MOT_DE_PASSE": "Chantier-2026!"}
+        with mock.patch.dict(os.environ, env), mock.patch("waitress.serve"), \
+                mock.patch("parc.management.commands.serveur.creer_sauvegarde"):
+            call_command("serveur", "--sans-sauvegarde", stdout=__import__("io").StringIO())
+        self.assertTrue(User.objects.get(username="patron").check_password("Chantier-2026!"))

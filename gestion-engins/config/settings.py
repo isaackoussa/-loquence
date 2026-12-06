@@ -28,8 +28,26 @@ SECRET_KEY = os.environ.get("GESTION_ENGINS_CLE") or _cle_secrete()
 DEBUG = os.environ.get("GESTION_ENGINS_DEBUG") == "1"
 
 # Serveur local partagé sur le réseau de l'entreprise : on accepte l'accès
-# par l'adresse IP du poste serveur ou par son nom.
+# par l'adresse IP du poste serveur ou par son nom. En ligne, l'hébergeur ne
+# transmet que les requêtes adressées à ses propres noms de domaine.
 ALLOWED_HOSTS = ["*"]
+
+# --------------------------------------------------------------------------- #
+# Version en ligne (hébergement sur Internet) : GESTION_ENGINS_EN_LIGNE=1
+# --------------------------------------------------------------------------- #
+EN_LIGNE = os.environ.get("GESTION_ENGINS_EN_LIGNE") == "1"
+if EN_LIGNE:
+    _domaines = [d.strip() for d in os.environ.get("GESTION_ENGINS_DOMAINES", "").split(",") if d.strip()]
+    if os.environ.get("RENDER_EXTERNAL_HOSTNAME"):
+        _domaines.append(os.environ["RENDER_EXTERNAL_HOSTNAME"])
+    CSRF_TRUSTED_ORIGINS = [f"https://{d}" for d in _domaines]
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = True
+    SECURE_REDIRECT_EXEMPT = [r"^sante/$"]  # vérification de l'hébergeur
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 60 * 60 * 24 * 30
+    SECURE_REFERRER_POLICY = "same-origin"
 
 INSTALLED_APPS = [
     "django.contrib.admin",

@@ -1,6 +1,9 @@
 from datetime import date
 
 from django import forms
+from django.contrib.auth.forms import AuthenticationForm
+from django.core.cache import cache
+from django.core.exceptions import ValidationError
 from django.forms import inlineformset_factory
 
 from . import services
@@ -389,3 +392,30 @@ class PhotoRapideForm(forms.Form):
     titre = forms.CharField(label="Légende", max_length=200, required=False,
                             widget=forms.TextInput(attrs={"placeholder": "Ex. : godet, chenille gauche…"}))
     photo = forms.FileField(label="Photo", widget=PhotoInput())
+
+
+class ConnexionForm(AuthenticationForm):
+    """Connexion avec blocage temporaire après plusieurs mots de passe faux."""
+
+    MAX_PAR_POSTE = 5
+    MAX_PAR_IDENTIFIANT = 20
+    DUREE = 15 * 60
+
+    def _cles(self):
+        meta = self.request.META if self.request else {}
+        ip = meta.get("HTTP_X_FORWARDED_FOR", "").split(",")[0].strip() or meta.get("REMOTE_ADDR", "")
+        nom = (self.data.get("username") or "").strip().lower()
+        return f"connexion:{ip}:{nom}", f"connexion:{nom}"
+
+    def clean(self):
+        cle_poste, cle_nom = self._cles()
+        if cache.get(cle_poste, 0) >= self.MAX_PAR_POSTE or cache.get(cle_nom, 0) >= self.MAX_PAR_IDENTIFIANT:
+            raise ValidationError(
+                "Trop de tentatives de connexion. Attendez 15 minutes puis réessayez.", code="bloque"
+            )
+        try:
+            return super().clean()
+        except ValidationError:
+            for cle in (cle_poste, cle_nom):
+                cache.set(cle, cache.get(cle, 0) + 1, self.DUREE)
+            raise
