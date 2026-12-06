@@ -25,6 +25,7 @@
 {% elif 'engin' in n or 'releve' in n or 'carburant' in n or 'document' in n %}{% firstof "parc" as module %}
 {% elif 'client' in n or 'chantier' in n %}{% firstof "clients" as module %}
 {% elif n == 'exports' %}{% firstof "exports" as module %}
+{% elif n == 'historique' %}{% firstof "historique" as module %}
 {% elif 'terrain' in n %}{% firstof "terrain" as module %}
 {% else %}{% firstof "autre" as module %}{% endif %}
 
@@ -32,37 +33,17 @@
   <div class="entete-app__ligne">
     <a class="logo" href="{% if perms.parc.view_location %}{% url 'tableau_de_bord' %}{% else %}{% url 'terrain' %}{% endif %}">
       <span class="logo-marque"><svg viewBox="0 0 32 32"><path d="M3 22h15v-6h-6l-2-5H6v11z" fill="#17191d"/><circle cx="8" cy="24" r="2.6" fill="#17191d"/><circle cx="15" cy="24" r="2.6" fill="#17191d"/><path d="M18 17l5-9 5 3-3 5" stroke="#17191d" stroke-width="2.6" fill="none" stroke-linejoin="round"/></svg></span>
-      <span><strong>{{ parametres.nom_entreprise }}</strong><small>Parc d'engins</small></span>
+      <span><strong>{{ parametres.nom_entreprise }}</strong><small>Gestion du parc d'engins</small></span>
     </a>
-
-    <nav class="modules" aria-label="Modules">
-      {% if perms.parc.view_location %}
-      <a href="{% url 'tableau_de_bord' %}" class="{% if module == 'accueil' %}actif{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>Accueil</a>
-      {% endif %}
-      <a href="{% url 'planning' %}" class="{% if module == 'planning' %}actif{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="1"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Planning</a>
-      {% if perms.parc.view_location %}
-      <a href="{% url 'location_liste' %}" class="{% if module == 'locations' %}actif{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>Locations</a>
-      {% endif %}
-      <a href="{% url 'intervention_liste' %}" class="{% if module == 'atelier' %}actif{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z"/></svg>Atelier</a>
-      <a href="{% url 'engin_liste' %}" class="{% if module == 'parc' %}actif{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 17h12v-5H9l-2-4H4v9"/><circle cx="5" cy="18" r="2"/><circle cx="12" cy="18" r="2"/><path d="M14 13l4-7 4 3-2 3"/></svg>Parc</a>
-      {% if perms.parc.view_location %}
-      <a href="{% url 'client_liste' %}" class="{% if module == 'clients' %}actif{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>Clients</a>
-      <a href="{% url 'exports' %}" class="{% if module == 'exports' %}actif{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>Excel</a>
-      {% endif %}
-    </nav>
-
+    {% if parametres.adresse or parametres.telephone %}
+    <div class="coordonnees">{% if parametres.adresse %}<span>{{ parametres.adresse|linebreaksbr }}</span>{% endif %}{% if parametres.telephone %}<span>Tél. {{ parametres.telephone }}</span>{% endif %}</div>
+    {% endif %}
     <form class="recherche-app" action="{% url 'recherche' %}" method="get" role="search">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
       <input type="search" name="q" placeholder="Engin, client, n° de location…" value="{{ request.GET.q|default:'' }}" aria-label="Rechercher">
     </form>
-
     <div class="outils">
-      <a class="outil outil-large {% if module == 'terrain' %}actif{% endif %}" href="{% url 'terrain' %}" title="Mode terrain (téléphone)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg></a>
-      <a class="outil outil-large {% if n == 'connecter_telephone' %}actif{% endif %}" href="{% url 'connecter_telephone' %}" title="Connecter un téléphone (QR code)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg></a>
       <button class="outil" type="button" data-bascule-theme title="Mode jour / nuit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
-      {% if perms.parc.change_parametres %}
-      <a class="outil outil-large {% if 'parametres' in n or 'categorie' in n or 'modele' in n %}actif{% endif %}" href="{% url 'parametres' %}" title="Paramètres"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>
-      {% endif %}
       <details class="menu-utilisateur">
         <summary><span class="avatar">{{ user.first_name|default:user.username|slice:":1"|upper }}</span></summary>
         <div class="menu-deroulant">
@@ -74,29 +55,53 @@
       </details>
     </div>
   </div>
-
-  {% if module == 'atelier' %}
-  <nav class="sous-modules">
-    <a href="{% url 'intervention_liste' %}" class="{% if 'intervention' in n %}actif{% endif %}">Interventions</a>
-    <a href="{% url 'echeancier' %}" class="{% if n == 'echeancier' %}actif{% endif %}">Échéancier d'entretien</a>
-    {% if perms.parc.add_intervention %}<a class="action-rapide" href="{% url 'intervention_creer' %}?type=panne">+ Signaler une panne</a>{% endif %}
-  </nav>
-  {% elif module == 'parc' %}
-  <nav class="sous-modules">
-    <a href="{% url 'engin_liste' %}" class="{% if 'engin' in n or 'releve' in n or 'document' in n %}actif{% endif %}">Engins</a>
-    <a href="{% url 'carburant_liste' %}" class="{% if 'carburant' in n %}actif{% endif %}">Carburant</a>
-    {% if perms.parc.add_engin %}<a class="action-rapide" href="{% url 'engin_creer' %}">+ Nouvel engin</a>{% endif %}
-  </nav>
-  {% elif module == 'locations' and perms.parc.add_location %}
-  <nav class="sous-modules">
-    <a href="{% url 'location_liste' %}?statut=actives" class="{% if request.GET.statut == 'actives' %}actif{% endif %}">En cours et réservées</a>
-    <a href="{% url 'location_liste' %}?statut=retard" class="{% if request.GET.statut == 'retard' %}actif{% endif %}">Retours en retard</a>
-    <a href="{% url 'location_liste' %}?impayes=1" class="{% if request.GET.impayes %}actif{% endif %}">Reste à payer</a>
-    <a href="{% url 'location_liste' %}" class="{% if n == 'location_liste' and not request.GET.statut and not request.GET.impayes %}actif{% endif %}">Toutes</a>
-    <a class="action-rapide" href="{% url 'location_creer' %}">+ Nouvelle location</a>
-  </nav>
-  {% endif %}
 </header>
+
+{% if module != 'accueil' %}
+{# Grands onglets : sur toutes les pages sauf l'accueil, qui a les siens #}
+<nav class="grands-onglets" aria-label="Rubriques">
+  {% if perms.parc.view_location %}<a href="{% url 'tableau_de_bord' %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg><span>Tableau de bord</span></a>{% endif %}
+  <a href="{% url 'intervention_liste' %}" class="{% if module == 'atelier' %}actif{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z"/></svg><span>Visites techniques</span></a>
+  {% if perms.parc.view_location %}<a href="{% url 'location_liste' %}?statut=actives" class="{% if module == 'locations' %}actif{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3l4 4-4 4"/><path d="M3 11V9a2 2 0 0 1 2-2h16M7 21l-4-4 4-4"/><path d="M21 13v2a2 2 0 0 1-2 2H3"/></svg><span>Location / Retour</span></a>{% endif %}
+  <a href="{% url 'historique' %}" class="{% if module == 'historique' %}actif{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg><span>Historique</span></a>
+  <a href="{% url 'engin_liste' %}" class="{% if module == 'parc' %}actif{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 17h12v-5H9l-2-4H4v9"/><circle cx="5" cy="18" r="2"/><circle cx="12" cy="18" r="2"/><path d="M14 13l4-7 4 3-2 3"/></svg><span>Engins</span></a>
+  <a href="{% url 'planning' %}" class="{% if module == 'planning' %}actif{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="1"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span>Planning</span></a>
+  <details class="onglet-plus{% if module == 'clients' or module == 'exports' or module == 'terrain' or module == 'autre' %} actif{% endif %}">
+    <summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg><span>Plus</span></summary>
+    <div class="menu-deroulant">
+      {% if perms.parc.view_location %}<a href="{% url 'client_liste' %}">Clients et chantiers</a>{% endif %}
+      <a href="{% url 'carburant_liste' %}">Carburant</a>
+      <a href="{% url 'echeancier' %}">Échéancier d'entretien</a>
+      {% if perms.parc.view_location %}<a href="{% url 'exports' %}">Exports Excel</a>{% endif %}
+      <a href="{% url 'terrain' %}">Mode terrain (téléphone)</a>
+      <a href="{% url 'connecter_telephone' %}">Connecter un téléphone</a>
+      {% if perms.parc.change_parametres %}<a href="{% url 'parametres' %}">Paramètres</a>{% endif %}
+    </div>
+  </details>
+</nav>
+{% endif %}
+
+{% if module == 'atelier' %}
+<nav class="sous-modules">
+  <a href="{% url 'intervention_liste' %}" class="{% if 'intervention' in n %}actif{% endif %}">Toutes les visites et réparations</a>
+  <a href="{% url 'echeancier' %}" class="{% if n == 'echeancier' %}actif{% endif %}">Échéancier d'entretien</a>
+  {% if perms.parc.add_intervention %}<a class="action-rapide" href="{% url 'intervention_creer' %}">+ Nouvelle visite</a>{% endif %}
+</nav>
+{% elif module == 'parc' %}
+<nav class="sous-modules">
+  <a href="{% url 'engin_liste' %}" class="{% if 'engin' in n or 'releve' in n or 'document' in n %}actif{% endif %}">Engins</a>
+  <a href="{% url 'carburant_liste' %}" class="{% if 'carburant' in n %}actif{% endif %}">Carburant</a>
+  {% if perms.parc.add_engin %}<a class="action-rapide" href="{% url 'engin_creer' %}">+ Nouvel engin</a>{% endif %}
+</nav>
+{% elif module == 'locations' and perms.parc.add_location %}
+<nav class="sous-modules">
+  <a href="{% url 'location_liste' %}?statut=actives" class="{% if request.GET.statut == 'actives' %}actif{% endif %}">En cours et réservées</a>
+  <a href="{% url 'location_liste' %}?statut=retard" class="{% if request.GET.statut == 'retard' %}actif{% endif %}">Retours en retard</a>
+  <a href="{% url 'location_liste' %}?impayes=1" class="{% if request.GET.impayes %}actif{% endif %}">Reste à payer</a>
+  <a href="{% url 'location_liste' %}" class="{% if n == 'location_liste' and not request.GET.statut and not request.GET.impayes %}actif{% endif %}">Toutes</a>
+  <a class="action-rapide" href="{% url 'location_creer' %}">+ Nouvelle location</a>
+</nav>
+{% endif %}
 
 <main class="contenu">
   {% if messages %}
@@ -107,15 +112,15 @@
 
 {# Barre d'onglets du téléphone #}
 <nav class="barre-mobile" aria-label="Navigation">
-  <a href="{% url 'terrain' %}" class="{% if module == 'terrain' %}actif{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg>Terrain</a>
   {% if perms.parc.view_location %}
   <a href="{% url 'tableau_de_bord' %}" class="{% if module == 'accueil' %}actif{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>Accueil</a>
-  <a href="{% url 'location_liste' %}?statut=actives" class="{% if module == 'locations' %}actif{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>Locations</a>
   {% else %}
-  <a href="{% url 'engin_liste' %}" class="{% if module == 'parc' %}actif{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 17h12v-5H9l-2-4H4v9"/><circle cx="5" cy="18" r="2"/><circle cx="12" cy="18" r="2"/><path d="M14 13l4-7 4 3-2 3"/></svg>Engins</a>
-  <a href="{% url 'planning' %}" class="{% if module == 'planning' %}actif{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="1"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Planning</a>
+  <a href="{% url 'terrain' %}" class="{% if module == 'terrain' %}actif{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg>Terrain</a>
   {% endif %}
-  <a href="{% url 'intervention_liste' %}" class="{% if module == 'atelier' %}actif{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z"/></svg>Atelier</a>
+  <a href="{% url 'intervention_liste' %}" class="{% if module == 'atelier' %}actif{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z"/></svg>Visites</a>
+  {% if perms.parc.view_location %}<a href="{% url 'location_liste' %}?statut=actives" class="{% if module == 'locations' %}actif{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3l4 4-4 4"/><path d="M3 11V9a2 2 0 0 1 2-2h16M7 21l-4-4 4-4"/><path d="M21 13v2a2 2 0 0 1-2 2H3"/></svg>Locations</a>
+  {% else %}<a href="{% url 'engin_liste' %}" class="{% if module == 'parc' %}actif{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 17h12v-5H9l-2-4H4v9"/><circle cx="5" cy="18" r="2"/><circle cx="12" cy="18" r="2"/><path d="M14 13l4-7 4 3-2 3"/></svg>Engins</a>{% endif %}
+  <a href="{% url 'historique' %}" class="{% if module == 'historique' %}actif{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>Historique</a>
   <button type="button" data-menu-mobile><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>Menu</button>
 </nav>
 <div class="menu-mobile" id="menu-mobile" hidden>
@@ -123,9 +128,11 @@
   {% if perms.parc.view_location %}<a href="{% url 'tableau_de_bord' %}">Accueil</a>{% endif %}
   <a href="{% url 'planning' %}">Planning</a>
   {% if perms.parc.view_location %}<a href="{% url 'location_liste' %}">Locations</a>{% endif %}
-  <a href="{% url 'intervention_liste' %}">Atelier – interventions</a>
+  <a href="{% url 'intervention_liste' %}">Visites techniques</a>
+  <a href="{% url 'historique' %}">Historique</a>
   <a href="{% url 'echeancier' %}">Échéancier d'entretien</a>
-  <a href="{% url 'engin_liste' %}">Parc d'engins</a>
+  <a href="{% url 'engin_liste' %}">Engins</a>
+  <a href="{% url 'terrain' %}">Mode terrain</a>
   <a href="{% url 'carburant_liste' %}">Carburant</a>
   {% if perms.parc.view_location %}<a href="{% url 'client_liste' %}">Clients et chantiers</a>
   <a href="{% url 'exports' %}">Exports Excel</a>{% endif %}
@@ -150,7 +157,7 @@
   var bouton = document.querySelector("[data-menu-mobile]"), menu = document.getElementById("menu-mobile");
   if (bouton) bouton.addEventListener("click", function () { menu.hidden = !menu.hidden; });
   document.addEventListener("click", function (e) {
-    document.querySelectorAll("details.menu-utilisateur[open]").forEach(function (d) { if (!d.contains(e.target)) d.removeAttribute("open"); });
+    document.querySelectorAll("details.menu-utilisateur[open], details.onglet-plus[open]").forEach(function (d) { if (!d.contains(e.target)) d.removeAttribute("open"); });
   });
 })();
 </script>

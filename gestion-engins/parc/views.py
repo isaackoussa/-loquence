@@ -144,6 +144,96 @@ def annoter_flotte(engins, plans_alerte=None):
     return engins
 
 
+def calendrier_du_mois(param_mois, jour):
+    """Grille du mois (lundi → dimanche) avec, pour chaque jour, les visites et les mouvements de location."""
+    try:
+        annee, mois = (int(x) for x in (param_mois or "").split("-"))
+        debut = date(annee, mois, 1)
+    except ValueError:
+        debut = jour.replace(day=1)
+    fin = debut.replace(day=calendar.monthrange(debut.year, debut.month)[1])
+    premier = debut - timedelta(days=debut.weekday())
+    dernier = fin + timedelta(days=6 - fin.weekday())
+
+    visites, departs, retours = {}, {}, {}
+    for i in Intervention.objects.exclude(statut=Intervention.Statut.ANNULEE).filter(
+        Q(date_prevue__range=(premier, dernier)) | Q(date_debut__range=(premier, dernier))
+    ).select_related("engin"):
+        visites.setdefault(i.date_debut or i.date_prevue, []).append(i)
+    for l in Location.objects.exclude(statut=Location.Statut.ANNULEE).filter(
+        Q(date_debut__range=(premier, dernier)) | Q(date_retour__range=(premier, dernier))
+        | Q(date_retour__isnull=True, date_fin_prevue__range=(premier, dernier))
+    ).select_related("engin"):
+        departs.setdefault(l.date_debut, []).append(l)
+        retours.setdefault(l.date_fin, []).append(l)
+
+    semaines, d = [], premier
+    while d <= dernier:
+        semaine = []
+        for _ in range(7):
+            v, dep, ret = visites.get(d, []), departs.get(d, []), retours.get(d, [])
+            semaine.append({
+                "date": d, "dans_mois": d.month == debut.month, "aujourdhui": d == jour,
+                "visites": v, "departs": dep, "retours": ret, "libre": not (v or dep or ret),
+                "resume": " · ".join(
+                    [f"{e.engin.code} : {e.titre}" for e in v]
+                    + [f"Départ {l.engin.code}" for l in dep] + [f"Retour {l.engin.code}" for l in ret]
+                ),
+            })
+            d += timedelta(days=1)
+        semaines.append(semaine)
+    precedent = (debut - timedelta(days=1)).replace(day=1)
+    return {
+        "debut": debut, "semaines": semaines,
+        "precedent": f"{precedent:%Y-%m}", "suivant": f"{fin + timedelta(days=1):%Y-%m}",
+    }
+
+
+@login_required
+def historique(request):
+    """Tout ce qui s'est passé : locations, retours, visites techniques et pannes, du plus récent au plus ancien."""
+    au = date_param(request.GET.get("au"), aujourdhui())
+    du = date_param(request.GET.get("du"), au - timedelta(days=90))
+    genre = request.GET.get("genre", "")
+    engin_id = request.GET.get("engin", "")
+    voir_locations = request.user.has_perm("parc.view_location")
+
+    evenements = []
+    if genre in ("", "location") and voir_locations:
+        locations = Location.objects.exclude(statut=Location.Statut.ANNULEE).filter(
+            Q(date_debut__range=(du, au)) | Q(date_retour__range=(du, au))
+        ).select_related("engin", "client", "chantier")
+        if engin_id:
+            locations = locations.filter(engin_id=engin_id)
+        for l in locations:
+            if du <= l.date_debut <= au and l.statut != Location.Statut.RESERVEE:
+                evenements.append({"date": l.date_debut, "genre": "depart", "libelle": "Départ en location",
+                                   "engin": l.engin, "texte": f"{l.client} – {l.chantier or 'sans chantier'}",
+                                   "montant": None, "objet": l})
+            if l.date_retour and du <= l.date_retour <= au:
+                evenements.append({"date": l.date_retour, "genre": "retour", "libelle": "Retour de location",
+                                   "engin": l.engin, "texte": f"{l.client} – {l.nb_jours} jours",
+                                   "montant": l.montant_ttc, "objet": l})
+    if genre in ("", "visite", "panne"):
+        interventions = Intervention.objects.filter(statut=Intervention.Statut.TERMINEE, date_fin__range=(du, au))
+        if genre == "panne":
+            interventions = interventions.filter(type=Intervention.Type.PANNE)
+        elif genre == "visite":
+            interventions = interventions.exclude(type=Intervention.Type.PANNE)
+        if engin_id:
+            interventions = interventions.filter(engin_id=engin_id)
+        for i in interventions.select_related("engin").prefetch_related("pieces"):
+            panne = i.type == Intervention.Type.PANNE
+            evenements.append({"date": i.date_fin, "genre": "panne" if panne else "visite",
+                               "libelle": "Panne réparée" if panne else i.get_type_display(),
+                               "engin": i.engin, "texte": i.titre, "montant": i.cout_total, "objet": i})
+    evenements.sort(key=lambda e: (e["date"], e["genre"]), reverse=True)
+    return render(request, "parc/historique.html", {
+        "page": paginer(request, evenements, 60), "du": du, "au": au, "genre": genre,
+        "engin_id": engin_id, "engins": Engin.objects.all(), "voir_locations": voir_locations,
+    })
+
+
 # --------------------------------------------------------------------------- #
 # Tableau de bord
 # --------------------------------------------------------------------------- #
@@ -242,6 +332,19 @@ def tableau_de_bord(request):
     tache("orange", non_payees, "location terminée n'est pas entièrement payée",
           "locations terminées ne sont pas entièrement payées", reverse("location_liste") + "?impayes=1")
 
+    calendrier = calendrier_du_mois(request.GET.get("mois"), jour)
+    onglets = {
+        "visites_a_venir": Intervention.objects.filter(statut=Intervention.Statut.PLANIFIEE).count(),
+        "visites_en_cours": Intervention.objects.filter(statut=Intervention.Statut.EN_COURS).count(),
+        "locations_en_cours": locations_en_cours.count(),
+        "reservations": Location.objects.filter(statut=Location.Statut.RESERVEE).count(),
+        "termine_ce_mois": Location.objects.filter(
+            statut=Location.Statut.TERMINEE, date_retour__gte=debut_mois
+        ).count() + Intervention.objects.filter(
+            statut=Intervention.Statut.TERMINEE, date_fin__gte=debut_mois
+        ).count(),
+    }
+
     return render(
         request,
         "parc/tableau_de_bord.html",
@@ -264,6 +367,8 @@ def tableau_de_bord(request):
             "impayes": impayes,
             "mois": debut_mois,
             "taches": taches,
+            "calendrier": calendrier,
+            "onglets": onglets,
             "disponibles": statuts.get(Engin.Statut.DISPONIBLE, 0),
             "loues": statuts.get(Engin.Statut.EN_LOCATION, 0),
             "immobilises": statuts.get(Engin.Statut.EN_PANNE, 0) + statuts.get(Engin.Statut.EN_ENTRETIEN, 0),

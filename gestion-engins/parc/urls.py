@@ -24,6 +24,7 @@ urlpatterns = [
     path("terrain/panne/", views.terrain_panne, name="terrain_panne"),
     path("terrain/photo/", views.terrain_photo, name="terrain_photo"),
     path("planning/", views.planning, name="planning"),
+    path("historique/", views.historique, name="historique"),
     # Engins
     path("engins/", views.engin_liste, name="engin_liste"),
     path("engins/nouveau/", views.engin_creer, name="engin_creer"),

@@ -1,34 +1,40 @@
 {% extends "parc/base.html" %}
 {% load parc_extras %}
-{% block titre %}Accueil{% endblock %}
+{% block titre %}Tableau de bord{% endblock %}
 {% block contenu %}
-<div class="accueil">
-  <div class="surtitre">{% now "l j F Y" %}</div>
-  <h1>Bonjour {{ prenom }}</h1>
+<div class="accueil-croquis">
 
-  {# Les trois gestes du quotidien #}
-  <div class="actions-accueil">
-    {% if perms.parc.add_location %}
-    <a class="action-accueil principale" href="{% url 'location_creer' %}">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
-      <span><strong>Louer un engin</strong><small>Nouvelle location</small></span>
-    </a>
-    <a class="action-accueil" href="{% url 'location_liste' %}?statut=en_cours">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>
-      <span><strong>Retour d'un engin</strong><small>Choisir la location qui se termine</small></span>
-    </a>
-    {% endif %}
-    {% if perms.parc.add_intervention %}
-    <a class="action-accueil danger" href="{% url 'intervention_creer' %}?type=panne">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/></svg>
-      <span><strong>Signaler une panne</strong><small>L'atelier est prévenu</small></span>
-    </a>
-    {% endif %}
-  </div>
+  {# ---------------- Gauche : tableau de bord + calendrier ---------------- #}
+  <section class="carte zone-tableau">
+    <div class="titre-tableau">
+      <div><h1>Tableau de bord</h1><div class="doux">Bonjour {{ prenom }} · {% now "l j F Y" %}</div></div>
+      <div class="nav-mois">
+        <a class="btn btn-petit" href="?mois={{ calendrier.precedent }}" aria-label="Mois précédent">‹</a>
+        <strong>{{ calendrier.debut|date:"F Y"|capfirst }}</strong>
+        <a class="btn btn-petit" href="?mois={{ calendrier.suivant }}" aria-label="Mois suivant">›</a>
+      </div>
+    </div>
 
-  {# À faire : seulement ce qui demande une action #}
-  <section class="carte bloc-accueil">
-    <h2>À faire</h2>
+    <div class="legende-calendrier">
+      <span class="l-visite">Visite technique</span>
+      <span class="l-location">Location (départ / retour)</span>
+      <span class="l-libre">Rien de prévu</span>
+    </div>
+
+    <div class="calendrier">
+      {% for nom in "LMMJVSD" %}<div class="cal-jour-nom">{{ nom }}</div>{% endfor %}
+      {% for semaine in calendrier.semaines %}{% for j in semaine %}
+      <a class="cal-case{% if not j.dans_mois %} hors-mois{% endif %}{% if j.aujourdhui %} aujourdhui{% endif %}{% if j.libre %} libre{% endif %}"
+         href="{% url 'planning' %}?mois={{ j.date|date:'Y-m' }}" title="{{ j.date|date:'l j F' }}{% if j.resume %} — {{ j.resume }}{% endif %}">
+        <span class="cal-num">{{ j.date.day }}</span>
+        {% if j.visites %}<span class="puce visite">{{ j.visites|length }} visite{{ j.visites|length|pluralize }}</span>{% endif %}
+        {% if j.departs %}<span class="puce location">{{ j.departs|length }} départ{{ j.departs|length|pluralize }}</span>{% endif %}
+        {% if j.retours %}<span class="puce location retour">{{ j.retours|length }} retour{{ j.retours|length|pluralize }}</span>{% endif %}
+      </a>
+      {% endfor %}{% endfor %}
+    </div>
+
+    <h2 class="titre-a-faire">À faire</h2>
     {% if taches %}
     <ul class="taches">
       {% for t in taches %}
@@ -44,27 +50,58 @@
     {% endif %}
   </section>
 
-  {# Le parc en trois chiffres #}
-  <section class="bloc-accueil">
-    <h2>Le parc aujourd'hui</h2>
-    <div class="parc-resume">
-      <a class="compteur-parc vert" href="{% url 'engin_liste' %}?statut=disponible"><b>{{ disponibles }}</b><span>disponible{{ disponibles|pluralize }}</span></a>
-      <a class="compteur-parc bleu" href="{% url 'engin_liste' %}?statut=en_location"><b>{{ loues }}</b><span>en location</span></a>
-      <a class="compteur-parc rouge" href="{% url 'engin_liste' %}?statut=en_panne"><b>{{ immobilises }}</b><span>en panne ou en entretien</span></a>
-    </div>
-    <p class="petit doux"><a href="{% url 'engin_liste' %}">Voir tous les engins →</a> · <a href="{% url 'planning' %}">Voir le planning →</a></p>
-  </section>
+  {# ---------------- Droite : les trois grands onglets ---------------- #}
+  <nav class="zone-onglets" aria-label="Rubriques principales">
+    <a class="grand-onglet onglet-visite" href="{% url 'intervention_liste' %}">
+      <span class="go-icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z"/></svg></span>
+      <span class="go-texte"><strong>Visite technique</strong>
+        <small>{{ onglets.visites_a_venir }} prévue{{ onglets.visites_a_venir|pluralize }} · {{ onglets.visites_en_cours }} en cours</small></span>
+      <span class="go-fleche">›</span>
+    </a>
+    <a class="grand-onglet onglet-location" href="{% url 'location_liste' %}?statut=actives">
+      <span class="go-icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3l4 4-4 4"/><path d="M3 11V9a2 2 0 0 1 2-2h16M7 21l-4-4 4-4"/><path d="M21 13v2a2 2 0 0 1-2 2H3"/></svg></span>
+      <span class="go-texte"><strong>Location / Retour</strong>
+        <small>{{ onglets.locations_en_cours }} en cours · {{ onglets.reservations }} réservée{{ onglets.reservations|pluralize }}</small></span>
+      <span class="go-fleche">›</span>
+    </a>
+    <a class="grand-onglet onglet-historique" href="{% url 'historique' %}">
+      <span class="go-icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg></span>
+      <span class="go-texte"><strong>Historique</strong>
+        <small>{{ onglets.termine_ce_mois }} terminé{{ onglets.termine_ce_mois|pluralize }} ce mois-ci</small></span>
+      <span class="go-fleche">›</span>
+    </a>
 
-  {# Les chiffres restent disponibles, sans encombrer l'écran #}
-  <details class="carte chiffres-mois">
-    <summary>Chiffres de {{ mois|date:"F" }}</summary>
-    <table class="montants">
-      <tr><td>Chiffre d'affaires des locations (HT)</td><td>{{ ca_mois|fcfa }}</td></tr>
-      <tr><td>Coûts d'entretien</td><td>{{ couts_mois|fcfa }}</td></tr>
-      <tr><td>Carburant</td><td>{{ carburant_mois|fcfa }}</td></tr>
-      <tr class="total"><td>Reste à encaisser (toutes locations)</td><td>{{ impayes|fcfa }}</td></tr>
-    </table>
-    <p class="petit doux">Pour le détail ou une autre période : <a href="{% url 'exports' %}">export Excel</a>.</p>
-  </details>
+    <div class="actions-rapides">
+      {% if perms.parc.add_location %}<a class="btn btn-primaire" href="{% url 'location_creer' %}">+ Louer un engin</a>{% endif %}
+      {% if perms.parc.add_intervention %}<a class="btn" href="{% url 'intervention_creer' %}">+ Visite</a>
+      <a class="btn btn-danger" href="{% url 'intervention_creer' %}?type=panne">Panne</a>{% endif %}
+    </div>
+
+    <div class="carte parc-mini">
+      <div class="parc-mini-titre">Le parc aujourd'hui</div>
+      <a href="{% url 'engin_liste' %}?statut=disponible"><b class="vert">{{ disponibles }}</b> disponible{{ disponibles|pluralize }}</a>
+      <a href="{% url 'engin_liste' %}?statut=en_location"><b class="bleu">{{ loues }}</b> en location</a>
+      <a href="{% url 'engin_liste' %}?statut=en_panne"><b class="rouge">{{ immobilises }}</b> en panne ou en entretien</a>
+    </div>
+
+    <div class="liens-accueil">
+      <a href="{% url 'engin_liste' %}">Engins</a>
+      <a href="{% url 'planning' %}">Planning</a>
+      <a href="{% url 'client_liste' %}">Clients</a>
+      <a href="{% url 'carburant_liste' %}">Carburant</a>
+      <a href="{% url 'exports' %}">Excel</a>
+      {% if perms.parc.change_parametres %}<a href="{% url 'parametres' %}">Paramètres</a>{% endif %}
+    </div>
+
+    <details class="carte chiffres-mois">
+      <summary>Chiffres de {{ mois|date:"F" }}</summary>
+      <table class="montants">
+        <tr><td>Locations (HT)</td><td>{{ ca_mois|fcfa }}</td></tr>
+        <tr><td>Entretien</td><td>{{ couts_mois|fcfa }}</td></tr>
+        <tr><td>Carburant</td><td>{{ carburant_mois|fcfa }}</td></tr>
+        <tr class="total"><td>Reste à encaisser</td><td>{{ impayes|fcfa }}</td></tr>
+      </table>
+    </details>
+  </nav>
 </div>
 {% endblock %}
