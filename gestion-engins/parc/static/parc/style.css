@@ -687,3 +687,31 @@ legend { font-family: var(--police-titre); font-weight: 600; padding: .15rem .6r
   .go-texte strong { font-size: 1.25rem; }
   .go-icone { width: 46px; height: 46px; }
 }
+
+/* =========================================================================
+   Onglets encore plus grands (demande du 06/12)
+   ========================================================================= */
+.grands-onglets { gap: .7rem; padding: .9rem 1.1rem; top: 66px; }
+.grands-onglets > a, .grands-onglets > .onglet-plus { flex: 1 1 0; min-width: 150px; }
+.grands-onglets > a, .onglet-plus > summary {
+  flex-direction: column; justify-content: center; gap: .45rem; min-height: 96px; padding: .9rem 1rem;
+  font-size: 1.3rem; text-align: center; border-radius: 12px; border-width: 2px;
+}
+.onglet-plus > summary { height: 100%; }
+.grands-onglets svg { width: 34px; height: 34px; }
+.grand-onglet { min-height: 150px; padding: 1.6rem 1.4rem; gap: 1.2rem; border-left-width: 10px; border-radius: 14px; }
+.go-icone { width: 76px; height: 76px; border-radius: 16px; }
+.go-icone svg { width: 42px; height: 42px; }
+.go-texte strong { font-size: 2rem; }
+.go-texte small { font-size: 1rem; }
+.go-fleche { font-size: 2.6rem; }
+@media (max-width: 1100px) {
+  .grand-onglet { min-height: 110px; padding: 1.1rem; }
+  .go-texte strong { font-size: 1.6rem; }
+}
+@media (max-width: 900px) {
+  .grand-onglet { min-height: 96px; }
+  .go-icone { width: 56px; height: 56px; }
+  .go-icone svg { width: 32px; height: 32px; }
+  .go-texte strong { font-size: 1.4rem; }
+}
