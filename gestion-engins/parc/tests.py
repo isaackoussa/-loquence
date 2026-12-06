@@ -336,3 +336,29 @@ class TerrainTests(Base):
         r = self.client.get(reverse("connecter_telephone"), HTTP_HOST="192.168.1.20:8000")
         self.assertContains(r, "http://192.168.1.20:8000/terrain/")
         self.assertContains(r, "<svg")
+
+
+class CreerAdminTests(TestCase):
+    def test_saisie_guidee_en_francais(self):
+        from io import StringIO
+        from unittest import mock
+
+        from parc.management.commands import creer_admin
+
+        reponses = iter(["isaac", " KOUSSA;COM", " Isaac@Gmail.com "])
+        mots_de_passe = iter(["", "Chantier-2026!", "autre", "123", "123", "Chantier-2026!", "Chantier-2026!"])
+        sortie = StringIO()
+        with mock.patch("builtins.input", lambda _: next(reponses)), \
+                mock.patch.object(creer_admin, "saisir_masque", lambda _: next(mots_de_passe)), \
+                mock.patch("sys.stdin") as stdin:
+            stdin.isatty.return_value = True
+            call_command("creer_admin", stdout=sortie)
+        texte = sortie.getvalue()
+        self.assertIn("Adresse invalide", texte)
+        self.assertIn("Rien n'a été tapé", texte)
+        self.assertIn("sont différents", texte)
+        self.assertIn("trop court", texte)  # message de Django, en français
+        admin = User.objects.get(username="isaac")
+        self.assertTrue(admin.is_superuser)
+        self.assertEqual(admin.email, "isaac@gmail.com")
+        self.assertTrue(admin.check_password("Chantier-2026!"))

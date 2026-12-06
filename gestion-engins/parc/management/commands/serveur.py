@@ -34,14 +34,11 @@ class Command(BaseCommand):
 
         if not get_user_model().objects.filter(is_superuser=True).exists():
             if sys.stdin and sys.stdin.isatty():
-                self.stdout.write(self.style.WARNING(
-                    "\nPremier lancement : créez le compte ADMINISTRATEUR "
-                    "(identifiant et mot de passe d'au moins 8 caractères).\n"
-                ))
-                call_command("createsuperuser")
+                self.stdout.write(self.style.WARNING("\nPremier lancement."))
+                call_command("creer_admin")
             else:
                 self.stdout.write(self.style.WARNING(
-                    "Aucun administrateur : lancez « python manage.py createsuperuser »."
+                    "Aucun administrateur : lancez « python manage.py creer_admin »."
                 ))
 
         if not options["sans_sauvegarde"]:

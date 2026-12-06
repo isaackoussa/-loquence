@@ -69,7 +69,7 @@ COMPTE_ADMIN = bat([
     'cd /d "%~dp0programme"',
     'set "GESTION_ENGINS_DONNEES=%~dp0donnees"',
     '"%~dp0python\\python.exe" manage.py migrate -v0',
-    '"%~dp0python\\python.exe" manage.py createsuperuser',
+    '"%~dp0python\\python.exe" manage.py creer_admin',
     "pause",
 ])
 

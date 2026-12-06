@@ -28,7 +28,7 @@ echo 3/4 Preparation de la base de donnees...
 .venv\Scripts\python manage.py collectstatic --noinput -v0 || goto erreur
 echo.
 echo 4/4 Creation du compte ADMINISTRATEUR (choisissez un identifiant et un mot de passe solide)
-.venv\Scripts\python manage.py createsuperuser || goto erreur
+.venv\Scripts\python manage.py creer_admin || goto erreur
 echo.
 echo Installation terminee. Lancez maintenant "demarrer.bat".
 pause

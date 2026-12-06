@@ -9,5 +9,5 @@ python3 -m venv .venv
 .venv/bin/python manage.py initialiser
 .venv/bin/python manage.py collectstatic --noinput -v0
 echo "Création du compte administrateur :"
-.venv/bin/python manage.py createsuperuser
+.venv/bin/python manage.py creer_admin
 echo "Installation terminée. Lancez ./demarrer.sh"
